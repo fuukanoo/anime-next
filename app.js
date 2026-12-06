@@ -94,7 +94,7 @@
     if (i.img && i.img.thumb) {
       const cr = el("div", "small"); const a = el("a", "", "画像の出典");
       a.href = i.img.page; a.target = "_blank"; a.rel = "noopener";
-      cr.append("画像：", a, `（${i.img.license}${i.img.artist ? "、" + i.img.artist : ""}）`); left.appendChild(cr);
+      cr.append("画像：", a, `（${i.img.license}）`); left.appendChild(cr);
     }
     const right = el("div");
     const x = el("button", "x", "閉じる ✕"); x.onclick = closeDetail; right.appendChild(x);
