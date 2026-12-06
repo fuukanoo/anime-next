@@ -6,7 +6,7 @@
  * p_slot は方策全体の確率から計算して記録する。 */
 (function (root) {
   const CONFIG = {
-    version: "anime-rec-v0.2",
+    version: "anime-rec-v0.3",   // v0.3：UX の作り直し（UX_DESIGN_ja.md）。段・探索・並びの規則は v0.2 と同じ
     thresholds: [0.35, 0.60],            // t1, t2（模擬の候補のスコアのおよそ 3 分位、R149 草案）
     explore: { local: { on: true, epsB: 0.5, w: 0.08 } },  // 模擬で探索の行 ≥ 2,000（README の根拠）,
     ruleVersion: 1,
