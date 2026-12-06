@@ -1,0 +1,67 @@
+/* アニメの推薦サイトのロガー（研究の要）。ブラウザでも Node でも動く純粋な関数だけ。
+ * 行動 = 推薦欄の段 slot ∈ {0: 出さない, 1: 下段, 2: 上段}（K=3、順序つき）。
+ * 決定的なルール：slot_rule = スコア s の区間（閾値 t1 < t2）。
+ * 探索（R145 の教訓）：s が閾値 t_k から幅 w 以内のときだけ、確率 epsB で境界の向こう側の段を出す。
+ *   評価で使う閾値のずらしは、この帯の幅 w 以内に限る（手順書の草案に記載）。
+ * p_slot は方策全体の確率から計算して記録する。 */
+(function (root) {
+  const CONFIG = {
+    version: "anime-rec-v0.2",
+    thresholds: [0.35, 0.60],            // t1, t2（模擬の候補のスコアのおよそ 3 分位、R149 草案）
+    explore: { local: { on: true, epsB: 0.5, w: 0.08 } },  // 模擬で探索の行 ≥ 2,000（README の根拠）,
+    ruleVersion: 1,
+    candidatesPerPage: 30,
+    flushEvery: 20,                      // 送信のまとめの件数
+    candidatePool: 150,                  // 候補 = まだ見ていないジャンルつき作品のうち人気の上位 150 から無作為に 30
+    onboardingCount: 20,
+    rec: { alpha: 2.0, beta: 1.0, gamma: -0.8 },   // s = σ(α·類似度 + β·人気(0〜1) + γ)
+  };
+
+  function makeRng(seed) {                         // mulberry32
+    let s = seed >>> 0;
+    return function () {
+      s = (s + 0x6D2B79F5) >>> 0;
+      let t = s;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function ruleSlot(s, cfg) {
+    const [t1, t2] = cfg.thresholds;
+    return s >= t2 ? 2 : s >= t1 ? 1 : 0;
+  }
+
+  // 方策全体の段の確率 probs[0..2] と内訳
+  function slotProbs(s, cfg) {
+    const slotRule = ruleSlot(s, cfg);
+    const probs = [0, 0, 0];
+    let pLocal = 0, slotLocal = null, boundary = null;
+    const L = cfg.explore.local;
+    if (L.on) {
+      cfg.thresholds.forEach((t, k) => {
+        const d = Math.abs(s - t);
+        if (d < L.w && (boundary === null || d < boundary.d)) boundary = { k: k + 1, t, d };
+      });
+      if (boundary) {
+        // 閾値 t_k の下側の段は k-1、上側は k。向こう側を出す
+        slotLocal = slotRule >= boundary.k ? boundary.k - 1 : boundary.k;
+        pLocal = L.epsB;
+        probs[slotLocal] += pLocal;
+      }
+    }
+    probs[slotRule] += 1 - pLocal;
+    return { slotRule, probs, pLocal, slotLocal, boundary };
+  }
+
+  function chooseSlot(s, cfg, rng) {
+    const sp = slotProbs(s, cfg);
+    let slot = sp.slotRule, explore = 0;
+    if (sp.pLocal > 0 && rng() < sp.pLocal) { slot = sp.slotLocal; explore = 1; }
+    return { slot, slotRule: sp.slotRule, explore, pSlot: sp.probs[slot],
+             boundaryK: sp.boundary ? sp.boundary.k : null };
+  }
+
+  root.AnimeLogger = { CONFIG, makeRng, ruleSlot, slotProbs, chooseSlot };
+})(typeof window !== "undefined" ? window : module.exports);
