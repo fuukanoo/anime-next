@@ -8,10 +8,23 @@
  * 記録：詳細を開いた（click=1）、見たい（watchlist）、星（rating）、終わり（row_id=end-…）、続ける（continue-…）、共有（share-…）。 */
 (function () {
   // 端末の記録が使えないとき（プライベートモード・容量・拒否）も止まらないよう、使えなければメモリの代わりを使う（監査 M-1）
-  const localStorage = (() => {
-    try { const s = window.localStorage, k = "__anime_rec_probe"; s.setItem(k, "1"); s.removeItem(k); return s; }
-    catch (e) { const m = {}; return { getItem: (k) => (k in m ? m[k] : null), setItem: (k, v) => { m[k] = String(v); }, removeItem: (k) => { delete m[k]; } }; }
+  // v0.6.1：localStorage → sessionStorage → メモリ の順に代わりを使い、どれになったかを storageKind に持つ（EDGE_CASES_ja.md E-30〜E-32）
+  let storageKind = "local";
+  const rawStore = (() => {
+    const probe = (get) => { const s = get(), k = "__anime_rec_probe"; s.setItem(k, "1"); s.removeItem(k); return s; };
+    try { return probe(() => window.localStorage); } catch (e) { /* 次へ */ }
+    try { const s = probe(() => window.sessionStorage); storageKind = "session"; return s; } catch (e) { /* 次へ */ }
+    storageKind = "memory"; const m = {}; return { getItem: (k) => (k in m ? m[k] : null), setItem: (k, v) => { m[k] = String(v); }, removeItem: (k) => { delete m[k]; } };
   })();
+  let storeFailShown = false;
+  function storeWarn(msg) { const b = document.getElementById("storeWarn"); if (b) { b.textContent = msg; b.classList.remove("hide"); } }
+  // 送信の層（S）には素の保存先を渡す（書き込みの失敗を検知して、未送信をメモリに残すため）。アプリ本体の読み書きは、失敗しても画面を止めない
+  const localStorage = {
+    getItem: (k) => { try { return rawStore.getItem(k); } catch (e) { return null; } },
+    setItem: (k, v) => { try { rawStore.setItem(k, v); } catch (e) { if (!storeFailShown) { storeFailShown = true; storeWarn("この端末の保存容量がいっぱいです。途中経過が残らないかもしれません。"); } } },
+    removeItem: (k) => { try { rawStore.removeItem(k); } catch (e) { /* 無視 */ } },
+  };
+  if (storageKind !== "local") storeWarn(storageKind === "session" ? "この環境では端末に記録を残せません。タブを閉じると最初からになります（通常のブラウザなら続きから再開できます）。" : "この環境では端末に記録を残せません。画面を閉じると最初からになります（通常のブラウザでお試しください）。");
   const L = window.AnimeLogger, R = window.AnimeRec, G = window.GenreJa, CFG = L.CONFIG, SITE = window.ANIME_SITE;
   const DATA = window.ANIME_ITEMS, vocab = DATA.genre_vocab, items = DATA.items;
   const byId = Object.fromEntries(items.map((i) => [i.id, i]));
@@ -59,28 +72,55 @@
   const user = getUser();
   // 再訪：同じ端末の user_hash は localStorage に残る。訪問の回数を session の文字列の頭に入れる（受け口の 27 列を変えずに、解析で
   // 「同じ人の何回目の訪問か」が分かる）。端末をまたぐ同一人物は識別しない（個人情報を取らないため）。初回からの日数は ts から計算できる。
-  const visitNo = (parseInt(localStorage.getItem("anime_rec_visits") || "0", 10) || 0) + 1;
-  localStorage.setItem("anime_rec_visits", String(visitNo));
-  const session = "v" + visitNo + "-" + Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36);
+  // v0.6.1：訪問・session は「再読み込みでは増えない」。同じタブ（sessionStorage）で、前回の操作から 30 分以内・同じ版なら同じ session を続ける
+  // （t・page は続きから）。それ以外（タブを閉じた・30 分以上あいた・版が変わった）は新しい訪問・新しい session。EDGE_CASES_ja.md E-04・E-09・E-42
+  const safeJson = (k) => { try { const v = JSON.parse(localStorage.getItem(k) || "{}"); return v && typeof v === "object" ? v : {}; } catch (e) { return {}; } };
+  const FLOW_KEY = "anime_rec_flow_v1", SESSION_GAP_MS = 30 * 60 * 1000;
+  const newSessionId = (v) => "v" + v + "-" + Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36);
+  const sessGet = () => { try { return JSON.parse(window.sessionStorage.getItem("anime_rec_sess") || "null"); } catch (e) { return null; } };
+  const sessSet = (o) => { try { window.sessionStorage.setItem("anime_rec_sess", JSON.stringify(o)); } catch (e) { /* 無視 */ } };
+  const flow0 = (() => { const f = safeJson(FLOW_KEY); return f.u === user ? f : {}; })();
+  let lastActive = Date.now();
+  let session, visitNo, page = 0, t = 0;
+  (function initSession() {
+    const ss = sessGet();
+    if (ss && ss.id && flow0.session === ss.id && flow0.version === CFG.version && flow0.ended !== true && Date.now() - (flow0.lastTs || 0) < SESSION_GAP_MS) {
+      session = ss.id; visitNo = ss.v | 0 || 1; page = flow0.page | 0; t = flow0.t | 0; return;
+    }
+    visitNo = (parseInt(localStorage.getItem("anime_rec_visits") || "0", 10) || 0) + 1;
+    localStorage.setItem("anime_rec_visits", String(visitNo));
+    session = newSessionId(visitNo); sessSet({ id: session, v: visitNo });
+    page = flow0.ended === false ? flow0.page | 0 : 0;   // 前回おすすめの途中で離れたなら、頁の番号は続きから（完了していれば 1 から）
+  })();
+  const flowState = { ended: flow0.ended === true, lastPage: flow0.lastPage || null };
+  function saveFlow() {
+    localStorage.setItem(FLOW_KEY, JSON.stringify({ u: user, session, version: CFG.version, page, t, lastTs: lastActive, ended: flowState.ended, lastPage: flowState.lastPage }));
+  }
+  function rollSession() {   // 30 分以上あけて同じ画面に戻ったとき：新しい訪問として数える
+    visitNo = (parseInt(localStorage.getItem("anime_rec_visits") || "0", 10) || 0) + 1;
+    localStorage.setItem("anime_rec_visits", String(visitNo));
+    session = newSessionId(visitNo); sessSet({ id: session, v: visitNo }); t = 0; saveFlow();
+  }
   const seed = (parseInt(user.slice(0, 8), 16) ^ Date.now()) >>> 0;
   const rng = L.makeRng(seed);
-  const S = window.AnimeStorage.makeStore({ storage: localStorage, fetchFn: fetch.bind(window), endpoint: () => SITE.endpoint,
+  const S = window.AnimeStorage.makeStore({ storage: rawStore, fetchFn: fetch.bind(window), endpoint: () => SITE.endpoint,
     mode, flushEvery: CFG.flushEvery, configVersion: CFG.version });
   const qs = new URLSearchParams(location.search);
   const src = (qs.get("src") || "").replace(/[^a-z0-9_-]/gi, "").slice(0, 20);
   const ruleVersion = qs.get("cohort") === "pilot" ? 0 : CFG.ruleVersion;
   const base = () => ({ user_hash: user, session, rule_version: ruleVersion, seed, src });
-  const ratings = JSON.parse(localStorage.getItem("anime_rec_ratings_v4") || "{}");
-  const shown = new Set(JSON.parse(localStorage.getItem("anime_rec_shown_v4") || "[]"));
-  const wished = new Set(JSON.parse(localStorage.getItem("anime_rec_wished_v4") || "[]"));
-  const bookRead = new Set(JSON.parse(localStorage.getItem("anime_rec_book_v1") || "[]"));   // 原作（漫画・小説）で読んだ作品（v0.5.2）
-  const safeJson = (k) => { try { const v = JSON.parse(localStorage.getItem(k) || "{}"); return v && typeof v === "object" ? v : {}; } catch (e) { return {}; } };
+  const safeArr = (k) => { try { const v = JSON.parse(localStorage.getItem(k) || "[]"); return Array.isArray(v) ? v : []; } catch (e) { return []; } };
+  const ratings = safeJson("anime_rec_ratings_v4");
+  const shown = new Set(safeArr("anime_rec_shown_v4"));
+  const wished = new Set(safeArr("anime_rec_wished_v4"));
+  const bookRead = new Set(safeArr("anime_rec_book_v1"));   // 原作（漫画・小説）で読んだ作品（v0.5.2）
   const memos = safeJson("anime_rec_memo_v1");   // 自分用のメモ { 作品の番号: 文字列 }。この端末の localStorage だけ。S（送信の層）・CSV には絶対に渡さない（v0.6）
   const tsMap = safeJson("anime_rec_ts_v1");     // 最後に触った時刻（マイリストの並び用。端末の中だけ）
-  let page = 0, t = 0, onboardPool = [], onboardShown = 0, lastUpper = [];
+  let onboardPool = [], onboardShown = 0, lastUpper = [], recRendered = false;
 
   // 多タブ（監査 I-3）：別のタブが保存したら、このタブの星・表示済み・見たいをその最新の全体に合わせる（後から保存したタブが先の評価を消さない）
-  window.addEventListener("storage", (e) => {
+  function applyKey(key, newValue) {
+    const e = { key, newValue };
     try {
       if (e.key === "anime_rec_ratings_v4" && e.newValue) { const r = JSON.parse(e.newValue); Object.keys(ratings).forEach((k) => { if (!(k in r)) delete ratings[k]; }); Object.assign(ratings, r); }
       if (e.key === "anime_rec_shown_v4" && e.newValue) JSON.parse(e.newValue).forEach((x) => shown.add(x));
@@ -90,7 +130,10 @@
       if (e.key === "anime_rec_ts_v1" && e.newValue) Object.assign(tsMap, JSON.parse(e.newValue));
       updateBadge();
     } catch (err) { /* 壊れた値は無視 */ }
-  });
+  }
+  window.addEventListener("storage", (e) => applyKey(e.key, e.newValue));
+  // 戻る・進むで bfcache から復元されたとき：止まっていた間に別のタブが保存した内容に合わせる
+  function resync() { ["anime_rec_ratings_v4", "anime_rec_shown_v4", "anime_rec_book_v1", "anime_rec_wished_v4", "anime_rec_memo_v1", "anime_rec_ts_v1"].forEach((k) => { const v = localStorage.getItem(k); if (v) applyKey(k, v); }); }
   function saveLocal() {
     localStorage.setItem("anime_rec_ratings_v4", JSON.stringify(ratings));
     localStorage.setItem("anime_rec_shown_v4", JSON.stringify([...shown]));
@@ -111,6 +154,10 @@
   const buzz = (p) => { try { navigator.vibrate && navigator.vibrate(p); } catch (e) { /* 対応しない端末 */ } };
   const repaintItem = (id) => document.querySelectorAll(`[data-item="${id}"]`).forEach((x) => x.__paint && x.__paint());
   const touch = (id) => { tsMap[id] = Date.now(); };
+  // 連打よけ：同じ操作（同じ作品の同じ星・見たい・原作）が 450ms 以内にもう一度来たら無視する。ダブルタップで意図せず星が外れる／見たいが戻るのを防ぐ（EDGE_CASES_ja.md E-17・E-18）。
+  // 故意に外すときの 2 回目は 450ms より後なので通る。「元に戻す」は別の経路。
+  const lastTap = {};
+  const dbl = (key, ms) => { const n = Date.now(); if (lastTap[key] && n - lastTap[key] < (ms || 450)) return true; lastTap[key] = n; return false; };
   // 下から出る短い知らせ（飾り。研究の記録とは無関係）。undo があれば「元に戻す」を 1 タップで
   function toast(msg, o) {
     o = o || {}; const box = $("toasts"), tt = el("div", "toast"); tt.appendChild(el("span", "", msg));
@@ -161,6 +208,7 @@
     b.__paint = paint; paint(); return b;
   }
   function toggleWish(id, onToggle, silent) {
+    if (!silent && dbl("w:" + id)) return;
     wished.has(id) ? wished.delete(id) : wished.add(id); touch(id); saveLocal();
     repaintItem(id); updateBadge(true); buzz(8);
     onToggle && onToggle(wished.has(id));
@@ -187,7 +235,7 @@
     const paint = () => { const v = ratings[id] >= 1 ? ratings[id] : 0; w.querySelectorAll("button").forEach((b, k) => { b.classList.toggle("on", k < v); b.setAttribute("aria-pressed", k + 1 === v ? "true" : "false"); }); lab.textContent = LBL[v]; };
     [1, 2, 3, 4, 5].forEach((v) => {
       const b = el("button"); b.appendChild(icon("star")); b.setAttribute("aria-label", `星 ${v}（${LBL[v]}）`);
-      b.onclick = (e) => { e.stopPropagation(); const prev = ratings[id] >= 1 ? ratings[id] : null; ratings[id] = prev === v ? null : v; touch(id); saveLocal();
+      b.onclick = (e) => { e.stopPropagation(); if (dbl("s:" + id + ":" + v)) return; const prev = ratings[id] >= 1 ? ratings[id] : null; ratings[id] = prev === v ? null : v; touch(id); saveLocal();
         repaintItem(id); onPick && onPick(ratings[id]); updateBadge();
         if (ratings[id] >= 1) {   // 押した星まで順に灯る。5 つ目は紙吹雪
           [...w.querySelectorAll("button")].forEach((bt, k) => { if (k < v) pop(bt, k * 45); });
@@ -207,7 +255,7 @@
     const b = el("button", "book"); b.dataset.item = i.id;
     b.appendChild(icon("book")); b.appendChild(el("span", "", i.orig === "novel" ? "原作小説を読んだ" : "原作漫画を読んだ"));
     const paint = () => { const on = bookRead.has(i.id); b.classList.toggle("on", on); b.setAttribute("aria-pressed", on ? "true" : "false"); };
-    b.onclick = (e) => { e.stopPropagation(); bookRead.has(i.id) ? bookRead.delete(i.id) : bookRead.add(i.id); saveLocal();
+    b.onclick = (e) => { e.stopPropagation(); if (dbl("b:" + i.id)) return; bookRead.has(i.id) ? bookRead.delete(i.id) : bookRead.add(i.id); saveLocal();
       touch(i.id); saveLocal(); document.querySelectorAll(`.book[data-item="${i.id}"]`).forEach((x) => x.__paint && x.__paint()); onBook && onBook(bookRead.has(i.id)); pop(b); buzz(8);
       if (bookRead.has(i.id)) toast("原作で読んだ、に追加"); };
     b.__paint = paint; paint(); return b;
@@ -260,13 +308,15 @@
     } catch (e) { /* 汚染された画像は使わない */ } });
   }
   // 作品の詳細：背景画像 → ポスターと題名 → 見たい・星の枠 → あらすじ → TMDb
-  let lastFocus = null;
+  let lastFocus = null, sheetPushed = false, skipPop = 0;
   function openDetail(i, opts) {
     opts.onOpen && opts.onOpen();
+    // 戻る（Android の戻るキー・iOS の左端スワイプ）で、サイトを出ずに詳細の板だけ閉じる（EDGE_CASES_ja.md E-12）
+    if (!sheetPushed) { try { history.pushState({ sheet: 1 }, ""); sheetPushed = true; } catch (e) { /* 無視 */ } }
     lastFocus = document.activeElement;
     const d = $("det"); d.innerHTML = ""; d.scrollTop = 0; d.style.transform = ""; d.style.setProperty("--tint", "40,44,52");
     d.appendChild(el("div", "grab"));
-    const x = el("button", "x"); x.appendChild(icon("x")); x.setAttribute("aria-label", "閉じる"); x.onclick = closeDetail; d.appendChild(x);
+    const x = el("button", "x"); x.appendChild(icon("x")); x.setAttribute("aria-label", "閉じる"); x.onclick = () => closeDetail(); d.appendChild(x);
     const bd = el("div", "bd"); const bsrc = i.backdrop || i.poster_lg || i.poster;
     if (!i.backdrop) bd.classList.add("soft");
     if (bsrc) { const bi = img(bsrc, ""); bi.loading = "eager"; bd.appendChild(bi); }
@@ -305,14 +355,16 @@
     const m = $("modal"); m.classList.remove("hide", "out"); document.documentElement.classList.add("lock");
     setTimeout(() => x.focus({ preventScroll: true }), 30);
   }
-  function closeDetail() {
+  function closeDetail(fromPop) {
     const m = $("modal"); if (m.classList.contains("hide")) return;
+    if (sheetPushed) { sheetPushed = false; if (fromPop !== true) { skipPop += 1; try { history.back(); } catch (e) { skipPop -= 1; } } }
     document.documentElement.classList.remove("lock");
     const done = () => { m.classList.add("hide"); m.classList.remove("out"); $("det").style.transform = ""; };
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) done(); else { m.classList.add("out"); setTimeout(done, 210); }
     lastFocus && lastFocus.focus && lastFocus.focus({ preventScroll: true });
   }
   $("modal").onclick = (e) => { if (e.target.id === "modal") closeDetail(); };
+  window.addEventListener("popstate", () => { if (skipPop > 0) { skipPop -= 1; return; } if (sheetPushed) closeDetail(true); });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeDetail(); });
   // 下から出る板は、上端で下へ引くと閉じる
   (function swipe() {
@@ -389,7 +441,7 @@
   }
   function closeMylist() {
     closeDetail(); const to = prevView && prevView !== "mylist" ? prevView : (nRated() >= MIN_RATED ? "home" : "onboard");
-    if (to === "home") renderHome(); showView(to);
+    if (to === "home") renderHome(); if (to === "onboard") renderOnboardIfNeeded(); showView(to);
   }
   document.querySelectorAll("#mylist .seg button").forEach((b) => { b.onclick = () => { mlTab = b.dataset.tab; renderMylist(); buzz(6); }; });
   $("mylistBtn").onclick = () => { if (cur === "mylist") closeMylist(); else { closeDetail(); openMylist(); } };
@@ -409,7 +461,9 @@
     if (navigator.share) navigator.share({ text, url: shareUrl() }).catch(() => {});
     else (navigator.clipboard ? navigator.clipboard.writeText(text + " " + shareUrl()) : Promise.reject()).then(() => toast("コピーしました"), () => toast("コピーできませんでした"));
   };
+  const canRestore = () => { const lp = flowState.lastPage; return !flowState.ended && !!lp && Array.isArray(lp.rows) && lp.rows.length > 0 && lp.page === page && !recRendered; };
   function renderHome() {
+    const sub = $("goRec").querySelector(".sub"); if (sub) sub.textContent = canRestore() ? `前回の続き（おすすめ ${page} 頁目）から` : "前回の星の続きから";
     const n = wantCount(), m = mlIds("seen").length;
     $("homeCount").textContent = `見たい ${n} ・ 見た ${m}`;
     const mini = $("homeMini"); mini.innerHTML = "";
@@ -417,8 +471,16 @@
     updateBadge();
   }
   function goRec() {
-    if (page > 0) { showView("rec"); return; }   // すでにおすすめの画面があるなら、新しい頁は作らずそこへ戻る
-    showView("rec"); const w = $("welcome"); if (w) { w.textContent = `おかえりなさい。前回の続きからどうぞ（星 ${nRated()} 作品）`; w.classList.toggle("hide", visitNo < 2); }
+    // 星が 5 作品に満たないのに、マイリストの空の表示などから来たとき：最初の評点に戻す（星 0 のままおすすめを作らない。E-35）
+    if (nRated() < MIN_RATED) { closeDetail(); renderOnboardIfNeeded(); showView("onboard"); toast(`おすすめの前に、あと ${MIN_RATED - nRated()} 作品に星を`); return; }
+    if (recRendered) { showView("rec"); return; }   // すでにおすすめの画面があるなら、新しい頁は作らずそこへ戻る
+    const w = $("welcome");
+    // 途中で離れた頁があれば、同じ札のまま再開する（新しい頁・impression は作らない）。なければ新しい頁
+    if (restoreLastPage()) {
+      showView("rec"); if (w) { w.textContent = `前回の続きです（おすすめ ${page} 頁目。星 ${nRated()} 作品）`; w.classList.remove("hide"); }
+      saveFlow(); return;
+    }
+    showView("rec"); if (w) { w.textContent = `おかえりなさい。前回の続きからどうぞ（星 ${nRated()} 作品）`; w.classList.toggle("hide", visitNo < 2); }
     recommend();
   }
   $("goMylist").onclick = () => openMylist(); $("goRec").onclick = goRec; $("thanksList").onclick = () => openMylist();
@@ -449,21 +511,54 @@
     const freshIds = new Set(fresh.map((i) => i.id));
     onboardPool = shuffle(items.filter((i) => !freshIds.has(i.id) && (i.tags.includes("classic") || i.tags.includes("popular"))).slice(0, 90));
     onboardShown = 0; $("onboardList").innerHTML = "";
+    // 再訪・再読み込みで、前につけた星・見たい・原作が見えなくなるのを防ぐ：触った作品を先頭に出し、同じ作品が格子に二重に出ないよう除く（rng は使わない。E-02・E-03）
+    const prior = items.filter((i) => !freshIds.has(i.id) && (ratings[i.id] >= 1 || wished.has(i.id) || bookRead.has(i.id)));
+    if (prior.length) { const ps = new Set(prior.map((i) => i.id)); onboardPool = onboardPool.filter((i) => !ps.has(i.id));
+      const list = $("onboardList"); prior.forEach((it) => { shown.add(it.id); list.appendChild(card(it, onboardOpts(it))); }); }
     addOnboard(CFG.onboardingCount); updateOnboard();
+    onboardBuilt = true;
   }
+  let onboardBuilt = false;
+  const renderOnboardIfNeeded = () => { if (!onboardBuilt) onboarding(); };
 
   // 2) おすすめの 1 頁：候補を採点し、ロガーで段を決め、1 候補 = 1 行で記録。段の中の並びは無作為（位置と段・スコアの交絡を断つ）
+  // おすすめの札の描画（新しい頁も、再開した頁も同じ作り）。list = [{ i, rowId, slot }]（上段 → 下段、段の中は pos の順）。impression は作らない
+  function paintCards(list, pg, u) {
+    const up = $("upperList"), lo = $("lowerList"); up.innerHTML = ""; lo.innerHTML = "";
+    list.forEach((d) => {
+      const out = (patch) => S.outcome(base(), d.rowId, Object.assign({ item_id: d.i.id, page: pg }, patch));   // click=1 は詳細を開いたときだけ（星・見たいと区別）
+      (d.slot === 2 ? up : lo).appendChild(card(d.i, {
+        wish: true, tag: d.i.fresh ? "今期" : null, memo: false, reason: R.reason(d.i, ratings, byId, vocab, u, popMax),   // 理由は星と作品の特徴だけから（段・探索・スコアの順位は使わない）。どの段の札にも出す
+        onWish: (on) => out({ watchlist: on ? 1 : 0 }),
+        onRate: (v) => out({ rating: v >= 1 ? v : 0 }), onOpen: () => out({ click: 1 }),
+        onBook: (on) => S.outcome(base(), `book${on ? 1 : 0}-${d.rowId}`, { item_id: d.i.id, page: pg }),
+      }));
+    });
+    $("upperList").parentElement.classList.toggle("hide", !list.some((d) => d.slot === 2));
+    $("lowerList").parentElement.classList.toggle("hide", !list.some((d) => d.slot === 1));
+    recRendered = true;
+    setProgress(`おすすめ ${Math.min(pg, PAGE_GOAL)} / ${PAGE_GOAL}`, pg / PAGE_GOAL);
+    const last = pg >= PAGE_GOAL;
+    $("more").textContent = last ? "さらに次へ（任意）" : `次のおすすめ ${pg + 1}/${PAGE_GOAL}`;
+    $("finishBottom").className = last ? "primary" : "";
+    $("more").className = last ? "" : "primary";
+    $("recNote").textContent = last ? "おつかれさまでした。「これで終わる」で好みのタイプが見られます" : `見たい ${wished.size} 作品 ・ 星 ${nRated()} 作品`;
+  }
+  let recAt = 0;
   function recommend() {
-    page += 1;
+    // 連打・二重呼び出しよけ：直前の頁から 0.9 秒以内の呼び出しは無視する（見ていない頁の impression を作らない。EDGE_CASES_ja.md E-19）
+    const nowMs = Date.now(); if (nowMs - recAt < 900) return; recAt = nowMs;
+    // 同じ session を複製したタブ（「タブを複製」）でも row_id の t が重ならないよう、保存済みの t・page より先へ進める（E-24）
+    { const f = safeJson(FLOW_KEY); if (f.u === user && f.session === session) { t = Math.max(t, f.t | 0); page = Math.max(page, f.page | 0); } }
+    page += 1; flowState.ended = false;
     const u = R.userVec(ratings, byId, vocab);
     const pool = shuffle(items.filter((i) => i.genres.length && !shown.has(i.id) && !(ratings[i.id] >= 1)).slice(0, CFG.candidatePool));
-    if (pool.length < 5) { finish("exhausted"); return; }
+    if (pool.length < 5) { page -= 1; finish("exhausted"); return; }   // 尽きたときは、表示のない頁の番号を進めない（終わりの行の page は最後に表示した頁）
     const decided = pool.slice(0, CFG.candidatesPerPage).map((i) => {
       const s = +R.score(i, u, vocab, popMax, CFG.rec).toFixed(4); t += 1;   // 記録する値と段を決める値をそろえる（4 桁に丸めてから判定）
       return { i, s, t, ch: L.chooseSlot(s, CFG, rng) };
     });
     const slots = { 1: shuffle(decided.filter((d) => d.ch.slot === 1)), 2: shuffle(decided.filter((d) => d.ch.slot === 2)) };
-    const up = $("upperList"), lo = $("lowerList"); up.innerHTML = ""; lo.innerHTML = "";
     decided.forEach((d) => {
       shown.add(d.i.id);
       const pos = d.ch.slot === 0 ? null : slots[d.ch.slot].indexOf(d) + 1;
@@ -473,24 +568,18 @@
       d.rowId = rowId;
     });
     lastUpper = slots[2].map((d) => d.i.id).concat(lastUpper).slice(0, 12);
-    [2, 1].forEach((k) => slots[k].forEach((d) => {
-      const out = (patch) => S.outcome(base(), d.rowId, Object.assign({ item_id: d.i.id, page }, patch));   // click=1 は詳細を開いたときだけ（星・見たいと区別）
-      (k === 2 ? up : lo).appendChild(card(d.i, {
-        wish: true, tag: d.i.fresh ? "今期" : null, memo: false, reason: R.reason(d.i, ratings, byId, vocab, u, popMax),   // 理由は星と作品の特徴だけから（段・探索・スコアの順位は使わない）。どの段の札にも出す
-        onWish: (on) => out({ watchlist: on ? 1 : 0 }),
-        onRate: (v) => out({ rating: v >= 1 ? v : 0 }), onOpen: () => out({ click: 1 }),
-        onBook: (on) => S.outcome(base(), `book${on ? 1 : 0}-${d.rowId}`, { item_id: d.i.id, page }),
-      }));
-    }));
-    $("upperList").parentElement.classList.toggle("hide", !slots[2].length);
-    $("lowerList").parentElement.classList.toggle("hide", !slots[1].length);
-    setProgress(`おすすめ ${Math.min(page, PAGE_GOAL)} / ${PAGE_GOAL}`, page / PAGE_GOAL);
-    const last = page >= PAGE_GOAL;
-    $("more").textContent = last ? "さらに次へ（任意）" : `次のおすすめ ${page + 1}/${PAGE_GOAL}`;
-    $("finishBottom").className = last ? "primary" : "";
-    $("more").className = last ? "" : "primary";
-    $("recNote").textContent = last ? "おつかれさまでした。「これで終わる」で好みのタイプが見られます" : `見たい ${wished.size} 作品 ・ 星 ${nRated()} 作品`;
-    saveLocal(); S.flush(); window.scrollTo(0, 0);
+    const list = slots[2].concat(slots[1]).map((d) => ({ i: d.i, rowId: d.rowId, slot: d.ch.slot }));
+    paintCards(list, page, u);
+    // 途中で離れても同じ頁を再開できるよう、表示した札（段の中の順）を端末に残す（送信しない。再開しても impression は作らない）
+    flowState.lastPage = { page, session, rows: list.map((d) => [d.rowId, d.i.id, d.slot]) };
+    saveLocal(); saveFlow(); S.flush(); window.scrollTo(0, 0);
+  }
+  // 途中で離れた頁を、同じ札のまま作り直す（新しい impression は作らない。反応は元の row_id に結ぶ）。作れなければ false
+  function restoreLastPage() {
+    const lp = flowState.lastPage; if (flowState.ended || !lp || !Array.isArray(lp.rows) || !lp.rows.length || lp.page !== page) return false;
+    const list = lp.rows.map((r) => ({ rowId: r[0], i: byId[r[1]], slot: r[2] })).filter((d) => d.i && /^[\w-]+$/.test(d.rowId || ""));
+    if (list.length !== lp.rows.length) return false;
+    paintCards(list, lp.page, R.userVec(ratings, byId, vocab)); return true;
   }
 
   // 3) 好みのタイプ（星の平均がいちばん高いジャンル。表示だけで、研究の記録には使わない）
@@ -557,7 +646,8 @@
 
   // 4) 終わり：終わりのイベント、好みのタイプ、共有カード、「見たい」の一覧
   async function finish(reason) {
-    closeDetail();
+    if (cur === "thanks") return;   // 連打で終わりの行が二重にできるのを防ぐ
+    closeDetail(); flowState.ended = true; saveFlow();
     S.outcome(base(), `end-${user}-${session}-${page}`, { page, consent: 1 });
     S.flush();
     showView("thanks"); setProgress("完了", 1);
@@ -566,7 +656,9 @@
     const picks = (list.length ? list : lastUpper.map((id) => byId[id]).filter(Boolean)).slice(0, 5);
     await drawShare(ty, picks, { rated: nRated(), wished: list.length });
     const box = $("wishSummary"); box.innerHTML = "";
+    $("continue").classList.toggle("hide", reason === "exhausted");   // 尽きたあとに「もう少し」を押しても何も出ないので隠す（E-36）
     if (reason === "exhausted") box.appendChild(el("p", "lead", "おすすめできる作品が尽きました。"));
+    else $("continue").classList.remove("hide");
     if (list.length) {
       const sh = el("div", "sh"); sh.appendChild(el("h2", "", "見たいに入れた作品")); sh.appendChild(el("span", "", `${list.length} 作品`)); box.appendChild(sh);
       const g = el("div", "wlist"); list.forEach((i) => g.appendChild(card(i, mylistOpts(i)))); box.appendChild(g);   // v0.6：ここでの星・見たいの変更も mylist-（page = -1）で記録する
@@ -591,7 +683,9 @@
   $("modeBadge").classList.toggle("hide", mode !== "test");
   $("contact").textContent = SITE.contact; $("study").textContent = SITE.studyName; $("pageGoal").textContent = PAGE_GOAL;
   $("age").onchange = () => { const on = $("age").checked; $("agree").classList.toggle("off", !on); $("agree").setAttribute("aria-disabled", on ? "false" : "true"); $("agreeHint").textContent = ""; if (on) buzz(8); };
+  $("age").onchange();   // ブラウザが再読み込みでチェックだけ復元しても、ボタンの見た目を合わせる（E-05）
   $("agree").onclick = () => {
+    if (cur !== "consent") return;   // 連打で同意の行・最初の評点の画面が二重にできるのを防ぐ（E-16）
     if (!$("age").checked) {   // 押せない理由を、揺れと一言で示す
       $("agreeHint").textContent = "先に「18 歳以上で、内容に同意します」にチェックを入れてください";
       const r = $("ageRow"); r.classList.remove("shake"); void r.offsetWidth; r.classList.add("shake"); buzz([20, 40, 20]); return;
@@ -610,21 +704,27 @@
     if (qs.get("go") === "mylist") openMylist();
   }
   $("moreOnboard").onclick = () => addOnboard(10);
-  $("toRec").onclick = () => { showView("rec"); recommend(); };
+  $("toRec").onclick = () => { if (cur !== "onboard" || nRated() < MIN_RATED) return; showView("rec"); recommend(); };
   $("more").onclick = recommend;
   $("finishTop").onclick = () => finish("user");
   $("finishBottom").onclick = () => finish("user");
   $("continue").onclick = () => {
+    if (cur !== "thanks") return;
     S.outcome(base(), `continue-${user}-${session}-${page}`, { page, consent: 1 });
     showView("rec"); recommend();
   };
+  let withdrawn = false;
   function withdraw() {
     if (!confirm("この端末の記録の削除を依頼し、参加をやめます。よろしいですか？")) return;
-    S.withdraw(base()); S.flush().then(() => {
+    S.withdraw(base());
+    S.dropWhere((e) => e.user_hash === user && e.kind !== "withdraw");   // この利用者の未送信の行は送らずに捨てる（取り消しの依頼だけ送る）
+    S.drain().then(() => {
       // 番号・訪問の回数も消す（監査 F-2）。もう一度参加するときは新しい番号になり、取り消した番号の行と混ざらない。
       // 送信の待ち行列は消さない（取り消しの依頼そのものが未送信なら、次の訪問で送るため）。
       ["anime_rec_ratings_v4", "anime_rec_shown_v4", "anime_rec_wished_v4", "anime_rec_consent", "anime_rec_all_v2",
-       "anime_rec_user", "anime_rec_visits", "anime_rec_book_v1", "anime_rec_firstq", "anime_rec_xfer_pending", "anime_rec_memo_v1", "anime_rec_ts_v1"].forEach((k) => localStorage.removeItem(k));
+       "anime_rec_user", "anime_rec_visits", "anime_rec_book_v1", "anime_rec_firstq", "anime_rec_xfer_pending", "anime_rec_memo_v1", "anime_rec_ts_v1", FLOW_KEY].forEach((k) => localStorage.removeItem(k));
+      try { window.sessionStorage.removeItem("anime_rec_sess"); } catch (e) { /* 無視 */ }
+      withdrawn = true;
       document.body.innerHTML = "<main style='padding:80px 16px;max-width:640px'><h1>参加を取り消しました</h1><p class='lead'>記録の削除を依頼しました。ご協力ありがとうございました。</p></main>";
     });
   }
@@ -672,8 +772,23 @@
   $("xfer3").onclick = () => showTransfer("xferBox3");
   $("withdraw").onclick = withdraw; $("withdraw2").onclick = withdraw; $("withdraw3").onclick = withdraw;
   $("csv").onclick = () => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([window.AnimeStorage.toCsv(S.all())], { type: "text/csv" })); a.download = "anime_rec_events.csv"; a.click(); };
-  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") S.flush(); });
-  window.addEventListener("pagehide", () => S.flush());   // iOS の Safari で閉じるとき
-  setInterval(() => S.flush(), 30000);
+  // 離脱・復帰まわり（EDGE_CASES_ja.md）：閉じる・隠す・ロックのときに送る＋流れの状態を保存／戻ってきたら未送信を全部送る／オンライン復帰で送る
+  const activity = () => { lastActive = Date.now(); };
+  ["pointerdown", "keydown", "touchstart", "scroll"].forEach((ev) => document.addEventListener(ev, activity, { capture: true, passive: true }));
+  const persistNow = () => { if (!withdrawn) saveFlow(); };
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "hidden") { persistNow(); S.flush(); }
+    else if (!withdrawn) {   // 戻ってきた：30 分以上あいていたら新しい訪問。未送信は全部送る
+      if (Date.now() - lastActive > SESSION_GAP_MS) { rollSession(); lastActive = Date.now(); persistNow(); }
+      S.drain();
+    }
+  });
+  window.addEventListener("pagehide", () => { persistNow(); S.flush(); });   // iOS の Safari で閉じるとき
+  window.addEventListener("pageshow", (e) => { if (e.persisted) { resync(); updateBadge(); if (Date.now() - lastActive > SESSION_GAP_MS) { rollSession(); lastActive = Date.now(); } S.drain(); } });   // 戻る・進むの bfcache からの復元
+  window.addEventListener("online", () => S.drain());
+  setInterval(() => { S.flush(); if (document.visibilityState === "visible") persistNow(); }, 30000);
+  setTimeout(() => S.drain(), 0);   // 前回の訪問で送れなかった（閉じる直前・圏外）イベントを、開いた直後に送る
+  persistNow();
   window.__animeStore = S;
+  window.__animeBooted = true;
 })();

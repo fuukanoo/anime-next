@@ -302,6 +302,7 @@ footer a{color:var(--sub)}
 .stars button.pop svg{animation:starpop .36s var(--ease) both}
 .stars button.pop{animation:none}
 @keyframes starpop{0%{transform:scale(.6)}55%{transform:scale(1.35) rotate(-8deg)}100%{transform:scale(1)}}
+.bootmsg,.storeWarn{margin:12px var(--gut);padding:10px 14px;border-radius:12px;background:#3a2a14;color:#ffd9a0;font-size:14px;line-height:1.6}
 .toasts{position:fixed;left:0;right:0;bottom:calc(86px + env(safe-area-inset-bottom));z-index:80;display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none;padding:0 var(--gut)}
 .toast{pointer-events:auto;display:flex;align-items:center;gap:12px;max-width:min(92vw,420px);padding:6px 8px 6px 16px;border-radius:999px;background:#eceae6;color:#15161a;font-size:13px;font-weight:600;
   box-shadow:0 10px 30px -8px rgba(0,0,0,.8);animation:toastin .3s var(--ease) both}
@@ -375,6 +376,9 @@ footer a{color:var(--sub)}
   <button class="ghost hide" id="mylistBtn" aria-label="マイリスト" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-mark"/></svg><span class="t">マイリスト</span><span class="n zero" id="mylistBadge" aria-hidden="true">0</span></button>
 </div></header>
 <main>
+<noscript><p class="bootmsg">このサイトは JavaScript を使います。ブラウザの設定で JavaScript を有効にしてから開き直してください。</p></noscript>
+<p class="bootmsg hide" id="bootFail" role="alert">このブラウザでは正しく動かないようです。最新の Safari・Chrome などで開き直してください（アプリ内ブラウザの場合は「ブラウザで開く」から）。</p>
+<p class="storeWarn hide" id="storeWarn" role="status"></p>
 <!-- 1. 入口・同意 -->
 <section id="consent" class="consent" aria-labelledby="heroTitle">
   <div class="hero">
@@ -401,7 +405,7 @@ footer a{color:var(--sub)}
       <li>18 歳以上の方を対象としています。問い合わせ先：<span id="contact"></span></li>
     </ol></details>
     <div class="agreeRow">
-      <label class="check" id="ageRow"><input type="checkbox" id="age"><span>18 歳以上で、内容に同意します</span></label>
+      <label class="check" id="ageRow"><input type="checkbox" id="age" autocomplete="off"><span>18 歳以上で、内容に同意します</span></label>
       <span class="hint" id="agreeHint" role="status"></span>
       <button class="primary off" id="agree" aria-disabled="true">はじめる</button>
     </div>
@@ -479,5 +483,6 @@ footer a{color:var(--sub)}
 <div class="toasts" id="toasts" aria-live="polite"></div>
 <div class="modal hide" id="modal"><div class="det" id="det" role="dialog" aria-modal="true" aria-label="作品の詳細"></div></div>
 <footer>作品の情報・画像：<a href="https://www.themoviedb.org/" target="_blank" rel="noopener">TMDb</a>（This product uses the TMDB API but is not endorsed or certified by TMDB.）。画像の著作権は各作品の権利者に帰属します。非商用のサイトです。見出しの書体：Shippori Mincho B1（SIL Open Font License）。</footer>
+<script>setTimeout(function(){if(!window.__animeBooted){var b=document.getElementById("bootFail");if(b)b.classList.remove("hide")}},6000)</script>
 <script src="config.js"></script><script src="genre_ja.js"></script><script src="data/items.js"></script><script src="logger.js"></script><script src="recommender.js"></script><script src="storage.js"></script><script src="app.js"></script>
 </body></html>
