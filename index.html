@@ -113,6 +113,7 @@ section{animation:in .45s var(--ease) both}
 .consent .box{margin:36px 0 10px;scroll-margin-top:72px}
 .consent .box h2{font-family:var(--serif);font-size:20px;font-weight:800;letter-spacing:.04em;margin:0 0 12px}
 .consent ol{margin:0;padding:0;list-style:none;counter-reset:c;border-top:1px solid var(--line)}
+.consent .consentShort li::before{content:none}.consent .consentShort li{padding:10px 0}
 .consent li{counter-increment:c;position:relative;padding:12px 0 12px 34px;border-bottom:1px solid var(--line);font-size:13.5px;line-height:1.8;color:#c4c8cf}
 .consent li::before{content:counter(c,decimal-leading-zero);position:absolute;left:0;top:13px;font-size:11px;letter-spacing:.08em;color:var(--dim);font-variant-numeric:tabular-nums}
 .agreeRow{position:sticky;bottom:0;z-index:5;margin:0 calc(-1 * var(--gut));padding:14px var(--gut) calc(14px + env(safe-area-inset-bottom));
@@ -158,6 +159,9 @@ section{animation:in .45s var(--ease) both}
 .stars button:active{transform:scale(.88)}
 @media (hover:hover){.stars:hover button{color:var(--star)}.stars button:hover~button{color:var(--off)}}
 .stars .lbl{display:none}
+.card .book{align-self:flex-start;display:inline-flex;align-items:center;gap:5px;margin:2px 0 0;min-height:30px;padding:4px 10px 4px 8px;border-radius:999px;background:transparent;border:1px solid var(--line2);color:var(--dim);font-size:11.5px;white-space:nowrap}
+.card .book svg{width:14px;height:14px}
+.card .book.on{color:var(--ink);border-color:var(--star);background:rgba(245,196,81,.12)}
 .legend{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:var(--dim);margin:8px 0 0;letter-spacing:.02em}
 .legend span{display:inline-flex;align-items:center;gap:4px}.legend svg{width:12px;height:12px;fill:var(--star)}
 
@@ -183,6 +187,15 @@ section{animation:in .45s var(--ease) both}
 .firstq .done{color:var(--dim)}
 .xferBox{margin:12px 0 0;padding:12px 14px;background:var(--bg2);border:1px solid var(--line);border-radius:8px;font-size:12.5px;color:var(--sub);line-height:1.8}
 .xferBox input{width:100%;margin:6px 0;padding:8px;background:var(--surface2);border:1px solid var(--line2);color:var(--ink);border-radius:6px;font-size:12px}
+.how{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 0}
+.how span{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border:1px solid var(--line2);border-radius:999px;font-size:12.5px;color:var(--sub);white-space:nowrap}
+.how svg{width:15px;height:15px;flex:none}.how .st{fill:var(--star)}.how .ln{fill:none;stroke:var(--ink);stroke-width:1.8}
+.how b{color:var(--ink);font-weight:700;font-variant-numeric:tabular-nums}
+.dots{display:inline-flex;gap:5px;margin-right:10px;vertical-align:-1px}.dots i{width:9px;height:9px;border-radius:50%;background:var(--line2)}.dots i.on{background:var(--star)}
+.consentShort{list-style:none;padding:0;margin:14px 0 0;display:grid;gap:10px}
+.consentShort li{display:flex;gap:10px;align-items:flex-start;font-size:13.5px;color:var(--sub);line-height:1.6}
+.consentShort svg{width:18px;height:18px;flex:none;margin-top:1px;fill:none;stroke:var(--accent);stroke-width:2}
+details.more{margin:12px 0 0;font-size:12.5px;color:var(--dim)}details.more summary{cursor:pointer;color:var(--sub)}
 .welcome{margin:22px 0 0;padding:12px 14px;border-left:2px solid var(--accent);background:var(--bg2);font-size:13.5px;color:var(--sub)}
 .upper{position:relative;margin:30px calc(-1 * var(--gut)) 0;padding:4px var(--gut) 30px;background:linear-gradient(180deg,var(--bg2),transparent);border-top:1px solid var(--line)}
 .upper .sh{margin-top:20px}
@@ -277,6 +290,7 @@ footer a{color:var(--sub)}
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 2.6l2.82 6.06 6.63.78-4.9 4.53 1.3 6.55L12 17.2l-5.85 3.32 1.3-6.55-4.9-4.53 6.63-.78z"/></symbol>
   <symbol id="i-mark" viewBox="0 0 24 24"><path d="M6.5 3.5h11v17l-5.5-4-5.5 4z"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 5.5C6.5 4.3 9.3 4.3 12 6c2.7-1.7 5.5-1.7 8-.5v13c-2.5-1.2-5.3-1.2-8 .5-2.7-1.7-5.5-1.7-8-.5z M12 6v13" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></symbol>
   <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
 </svg>
 <header><div class="bar">
@@ -291,8 +305,8 @@ footer a{color:var(--sub)}
   <div class="hero">
     <div class="heroBd" id="heroBd"></div><span class="credit" id="heroCredit"></span>
     <div class="heroIn">
-      <h1 id="heroTitle"><span>見たアニメに、星を。</span><span>次に見る一本が、<em>見つかる。</em></span></h1>
-      <p class="lead">今期の新作から定番の名作まで。見たことのあるアニメに星をつけると、あなたに合う作品を選びます。最後に、あなたの「好みのタイプ」が一枚の画像になります。</p>
+      <h1 id="heroTitle"><span>次に見るアニメが、</span><span><em>見つかる。</em></span></h1>
+      <p class="lead">星をつけるだけで、あなたに合うアニメと<br>「好みのタイプ」がわかります。</p>
       <div class="heroCta"><button class="primary" id="start">はじめる</button><span class="small">3 分・登録なし・無料</span></div>
       <div class="strip" id="heroStrip" aria-hidden="true"></div>
     </div>
@@ -305,6 +319,13 @@ footer a{color:var(--sub)}
   <div class="box" id="consentBox">
     <span class="eyebrow">はじめる前に</span>
     <h2>研究へのご協力のお願い</h2>
+    <ul class="consentShort">
+      <li><svg viewBox="0 0 24 24"><path d="M4 12l5 5L20 6"/></svg>星・見たい・開いた作品を、研究のために記録します</li>
+      <li><svg viewBox="0 0 24 24"><path d="M4 12l5 5L20 6"/></svg>名前・メール・IP は集めません</li>
+      <li><svg viewBox="0 0 24 24"><path d="M4 12l5 5L20 6"/></svg>おすすめの並びの一部は、研究のため無作為です</li>
+      <li><svg viewBox="0 0 24 24"><path d="M4 12l5 5L20 6"/></svg>いつでも取り消せます ・ 18 歳以上の方が対象です</li>
+    </ul>
+    <details class="more"><summary>くわしい説明</summary>
     <ol>
       <li>このサイトは研究「<span id="study"></span>」のために、表示した作品と、あなたの操作（星・「見たい」・詳しく見た作品）を記録します。</li>
       <li>氏名・メール・IP アドレスなど、あなたを特定できる情報は集めません。端末の中で作る無作為な番号で記録します。同じ端末でまた来たときは、同じ番号の「何回目の訪問か」として記録します（別の端末とは、あなたが「別の端末で続ける」のリンクを使ったときだけ結びつけます。同じ端末を別の人が使った場合は区別できません）。自由記述の欄はありません。</li>
@@ -312,7 +333,7 @@ footer a{color:var(--sub)}
       <li>参加は自由で、いつでもやめられます。画面の下の「参加を取り消す」から、この端末の記録の削除を依頼できます。</li>
       <li>記録は統計の形で研究・論文に使い、個人が分からない形の匿名のデータとして公開することがあります。</li>
       <li>18 歳以上の方を対象としています。問い合わせ先：<span id="contact"></span></li>
-    </ol>
+    </ol></details>
     <div class="agreeRow">
       <label class="check"><input type="checkbox" id="age"> 18 歳以上で、上の内容に同意します</label>
       <button class="primary" id="agree" disabled>同意して始める</button>
@@ -323,10 +344,9 @@ footer a{color:var(--sub)}
 <section id="onboard" class="hide">
   <div class="pageHead">
     <span class="eyebrow">STEP 1 ／ 3</span>
-    <h1>見たことのある作品に、星を。</h1>
-    <p class="lead"><b>見ていない作品は飛ばして大丈夫</b>。5 作品以上つけると、おすすめに進めます。ポスターを押すと、あらすじが見られます。</p>
-    <div class="legend"><span><svg><use href="#i-star"/></svg>1 好きではない</span><span><svg><use href="#i-star"/></svg>3 ふつう</span><span><svg><use href="#i-star"/></svg>5 とても好き</span></div>
-    <div class="firstq hide" id="firstQ"><span>このサイトは初めてですか？（任意）</span><button data-a="first">はじめて</button><button data-a="other">別の端末・ブラウザで使ったことがある</button></div>
+    <h1>見たアニメに、星を。</h1>
+    <div class="how"><span><svg class="st"><use href="#i-star"/></svg><b>5</b> 作品で次へ</span><span><svg class="st"><use href="#i-star"/></svg>1 苦手 〜 5 大好き</span><span>知らない作品はスキップ</span></div>
+    <div class="firstq hide" id="firstQ"><span>はじめて？</span><button data-a="first">はじめて</button><button data-a="other">前にも使った</button></div>
   </div>
   <div class="sh"><h2>今期・最近の新作</h2><span>横にスクロール →</span></div>
   <div class="row" id="seasonRow"></div>
@@ -341,7 +361,7 @@ footer a{color:var(--sub)}
   <div class="pageHead">
     <span class="eyebrow">STEP 2 ／ 3</span>
     <h1>あなたへのおすすめ</h1>
-    <p class="lead">気になる作品は <svg class="ico" viewBox="0 0 24 24" style="fill:none;stroke:currentColor;stroke-width:2"><use href="#i-mark"/></svg> で<b>見たい</b>に。見た作品には星を。ポスターを押すと、あらすじが開きます。全 <b id="pageGoal">3</b> 頁、いつでも「これで終わる」で好みのタイプへ。</p>
+    <div class="how"><span><svg class="ln" viewBox="0 0 24 24"><use href="#i-mark"/></svg>見たい</span><span><svg class="st" viewBox="0 0 24 24"><use href="#i-star"/></svg>見た</span><span>ポスターであらすじ</span><span class="hide" id="pageGoal">3</span></div>
   </div>
   <div class="upper"><div class="sh"><h2>いちおし</h2><span>あなたの星から</span></div><div class="grid" id="upperList"></div></div>
   <div class="lower"><div class="sh"><h2>ほかの候補</h2><span>こちらもどうぞ</span></div><div class="grid" id="lowerList"></div></div>

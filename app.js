@@ -32,6 +32,7 @@
         localStorage.setItem("anime_rec_ratings_v4", JSON.stringify(d.r || {}));
         localStorage.setItem("anime_rec_wished_v4", JSON.stringify(d.w || []));
         localStorage.setItem("anime_rec_shown_v4", JSON.stringify(d.s || []));
+        localStorage.setItem("anime_rec_book_v1", JSON.stringify(d.b || []));
         localStorage.setItem("anime_rec_visits", String(Math.max(parseInt(localStorage.getItem("anime_rec_visits") || "0", 10) || 0, d.n | 0)));
         if (d.c === 1) localStorage.setItem("anime_rec_consent", "1");
         localStorage.setItem("anime_rec_firstq", "xfer");
@@ -65,6 +66,7 @@
   const ratings = JSON.parse(localStorage.getItem("anime_rec_ratings_v4") || "{}");
   const shown = new Set(JSON.parse(localStorage.getItem("anime_rec_shown_v4") || "[]"));
   const wished = new Set(JSON.parse(localStorage.getItem("anime_rec_wished_v4") || "[]"));
+  const bookRead = new Set(JSON.parse(localStorage.getItem("anime_rec_book_v1") || "[]"));   // 原作（漫画・小説）で読んだ作品（v0.5.2）
   let page = 0, t = 0, onboardPool = [], onboardShown = 0, lastUpper = [];
 
   // 多タブ（監査 I-3）：別のタブが保存したら、このタブの星・表示済み・見たいをその最新の全体に合わせる（後から保存したタブが先の評価を消さない）
@@ -72,6 +74,7 @@
     try {
       if (e.key === "anime_rec_ratings_v4" && e.newValue) { const r = JSON.parse(e.newValue); Object.keys(ratings).forEach((k) => { if (!(k in r)) delete ratings[k]; }); Object.assign(ratings, r); }
       if (e.key === "anime_rec_shown_v4" && e.newValue) JSON.parse(e.newValue).forEach((x) => shown.add(x));
+      if (e.key === "anime_rec_book_v1" && e.newValue) { bookRead.clear(); JSON.parse(e.newValue).forEach((x) => bookRead.add(x)); }
       if (e.key === "anime_rec_wished_v4" && e.newValue) { wished.clear(); JSON.parse(e.newValue).forEach((x) => wished.add(x)); }
     } catch (err) { /* 壊れた値は無視 */ }
   });
@@ -79,6 +82,7 @@
     localStorage.setItem("anime_rec_ratings_v4", JSON.stringify(ratings));
     localStorage.setItem("anime_rec_shown_v4", JSON.stringify([...shown]));
     localStorage.setItem("anime_rec_wished_v4", JSON.stringify([...wished]));
+    localStorage.setItem("anime_rec_book_v1", JSON.stringify([...bookRead]));
   }
   const nRated = () => Object.values(ratings).filter((r) => r >= 1).length;
   const genres = (i) => G.labels(i.genres).slice(0, 2);
@@ -133,12 +137,22 @@
     w.appendChild(lab); w.__paint = paint; paint();
     return w;
   }
+  // 原作で読んだ（v0.5.2）：漫画・小説が原作の作品だけ。アニメを見ていなくても、原作の好みとして星をつけられる
+  function bookChip(i, onBook) {
+    const b = el("button", "book"); b.dataset.item = i.id;
+    b.appendChild(icon("book")); b.appendChild(el("span", "", i.orig === "novel" ? "原作小説を読んだ" : "原作漫画を読んだ"));
+    const paint = () => { const on = bookRead.has(i.id); b.classList.toggle("on", on); b.setAttribute("aria-pressed", on ? "true" : "false"); };
+    b.onclick = (e) => { e.stopPropagation(); bookRead.has(i.id) ? bookRead.delete(i.id) : bookRead.add(i.id); saveLocal();
+      document.querySelectorAll(`.book[data-item="${i.id}"]`).forEach((x) => x.__paint && x.__paint()); onBook && onBook(bookRead.has(i.id)); pop(b); };
+    b.__paint = paint; paint(); return b;
+  }
   function card(i, opts) {
     const c = el("div", "card");
     c.appendChild(poster(i, opts));
     c.appendChild(el("div", "title", i.title));
     c.appendChild(el("div", "meta", metaText(i)));
     c.appendChild(stars(i.id, opts.onRate));
+    if (i.orig && opts.onBook) c.appendChild(bookChip(i, opts.onBook));
     return c;
   }
   // ポスターの平均の色（詳細の背景にうすく敷く）。読めないときは既定の色のまま
@@ -227,10 +241,15 @@
   function updateOnboard() {
     const n = nRated(), left = Math.max(0, MIN_RATED - n);
     $("toRec").disabled = n < MIN_RATED;
-    $("onboardNote").textContent = left ? `あと ${left} 作品で、おすすめに進めます（いま ${n}）` : `${n} 作品に星をつけました。おすすめへ進めます`;
+    const note = $("onboardNote"); note.textContent = "";
+    const dots = el("span", "dots"); for (let k = 0; k < MIN_RATED; k++) dots.appendChild(el("i", k < n ? "on" : ""));
+    note.appendChild(dots); note.appendChild(document.createTextNode(left ? `あと ${left}` : "準備 OK"));
     setProgress(`星 ${Math.min(n, MIN_RATED)} / ${MIN_RATED}`, n / MIN_RATED);
   }
-  const onboardOpts = (it) => ({ onRate: (v) => { updateOnboard(); S.outcome(base(), `onboard-${user}-${it.id}`, { item_id: it.id, page: 0, rating: v >= 1 ? v : 0 }); } });
+  const onboardOpts = (it) => ({ onRate: (v) => { updateOnboard(); S.outcome(base(), `onboard-${user}-${it.id}`, { item_id: it.id, page: 0, rating: v >= 1 ? v : 0 }); },
+    // v0.5.2：最初の頁でも「見たい」と「原作で読んだ」。row_id の頭で区別する（列は増やさない）
+    wish: true, onWish: (on) => S.outcome(base(), `onboard-${user}-${it.id}`, { item_id: it.id, page: 0, watchlist: on ? 1 : 0 }),
+    onBook: (on) => S.outcome(base(), `book${on ? 1 : 0}-onboard-${user}-${it.id}`, { item_id: it.id, page: 0 }) });
   function addOnboard(k) {
     const list = $("onboardList");
     onboardPool.slice(onboardShown, onboardShown + k).forEach((it) => { shown.add(it.id); list.appendChild(card(it, onboardOpts(it))); });
@@ -273,6 +292,7 @@
       (k === 2 ? up : lo).appendChild(card(d.i, {
         wish: true, tag: d.i.fresh ? "今期" : null, onWish: (on) => out({ watchlist: on ? 1 : 0 }),
         onRate: (v) => out({ rating: v >= 1 ? v : 0 }), onOpen: () => out({ click: 1 }),
+        onBook: (on) => S.outcome(base(), `book${on ? 1 : 0}-${d.rowId}`, { item_id: d.i.id, page }),
       }));
     }));
     $("upperList").parentElement.classList.toggle("hide", !slots[2].length);
@@ -398,7 +418,7 @@
     setTimeout(() => { logTransfer(); setupFirstQ(); }, 0);
     if (nRated() >= MIN_RATED) {
       $("rec").classList.remove("hide"); $("finishTop").classList.remove("hide");
-      $("welcome") && ($("welcome").textContent = `おかえりなさい（${visitNo} 回目）。前回の星（${nRated()} 作品）を引き継いで、続きのおすすめを出します。`);
+      $("welcome") && ($("welcome").textContent = `おかえりなさい。前回の続きからどうぞ（星 ${nRated()} 作品）`);
       $("welcome") && $("welcome").classList.remove("hide");
       recommend();
     } else { $("onboard").classList.remove("hide"); onboarding(); }
@@ -418,7 +438,7 @@
       // 番号・訪問の回数も消す（監査 F-2）。もう一度参加するときは新しい番号になり、取り消した番号の行と混ざらない。
       // 送信の待ち行列は消さない（取り消しの依頼そのものが未送信なら、次の訪問で送るため）。
       ["anime_rec_ratings_v4", "anime_rec_shown_v4", "anime_rec_wished_v4", "anime_rec_consent", "anime_rec_all_v2",
-       "anime_rec_user", "anime_rec_visits", "anime_rec_firstq", "anime_rec_xfer_pending"].forEach((k) => localStorage.removeItem(k));
+       "anime_rec_user", "anime_rec_visits", "anime_rec_book_v1", "anime_rec_firstq", "anime_rec_xfer_pending"].forEach((k) => localStorage.removeItem(k));
       document.body.innerHTML = "<main style='padding:80px 16px;max-width:640px'><h1>参加を取り消しました</h1><p class='lead'>記録の削除を依頼しました。ご協力ありがとうございました。</p></main>";
     });
   }
@@ -441,7 +461,7 @@
     }; });
   }
   function transferLink() {
-    const d = { u: user, n: visitNo, c: localStorage.getItem("anime_rec_consent") === "1" ? 1 : 0, r: ratings, w: [...wished], s: [...shown] };
+    const d = { u: user, n: visitNo, c: localStorage.getItem("anime_rec_consent") === "1" ? 1 : 0, r: ratings, w: [...wished], s: [...shown], b: [...bookRead] };
     const k = btoa(unescape(encodeURIComponent(JSON.stringify(d)))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
     return location.origin + location.pathname + location.search + "#k=" + k;
   }
