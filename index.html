@@ -1,104 +1,354 @@
 <!doctype html>
-<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>アニメの次の一本（研究用）</title>
+<meta name="description" content="見たことのあるアニメに星をつけると、次に見る一本をおすすめします。3 分・登録なし。">
+<meta name="theme-color" content="#0c0d10">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://image.tmdb.org" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@600;800&display=swap">
 <style>
-/* 手本：MovieLens（movielens.org）の画面の流れと配置。対応表は UX_DESIGN_ja.md §3。素材・ロゴ・文言は写していない */
-:root{--ink:#1d2a3a;--sub:#5f6b7b;--bg:#f4f5f7;--card:#fff;--line:#dfe3e8;--accent:#e8742a;--navy:#2f4a6d;--star:#f2a900}
-*{box-sizing:border-box}html,body{margin:0}body{font-family:system-ui,"Hiragino Sans","Noto Sans JP",sans-serif;background:var(--bg);color:var(--ink)}
-header{position:sticky;top:0;z-index:5;background:var(--navy);color:#fff}
-.bar{max-width:1120px;margin:0 auto;padding:10px 16px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
-.logo{font-weight:700;font-size:17px;white-space:nowrap}.badge{background:#ffd58a;color:#5a3a00;border-radius:6px;padding:1px 8px;font-size:12px}
-.prog{flex:1;min-width:180px;display:flex;align-items:center;gap:8px;font-size:13px}
-.track{flex:1;height:6px;background:rgba(255,255,255,.25);border-radius:9px;overflow:hidden}.fill{height:100%;background:var(--accent);width:0%}
-button{font:inherit;cursor:pointer;border-radius:8px;border:1px solid var(--line);background:#fff;color:var(--ink);padding:7px 12px}
-button.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600;padding:10px 18px}
-button.primary:disabled{background:#c9ced6;border-color:#c9ced6;cursor:not-allowed}
-button.ghost{background:transparent;color:#fff;border-color:rgba(255,255,255,.5)}
-main{max-width:1120px;margin:0 auto;padding:16px}
-h1{font-size:22px;margin:6px 0 4px}h2{font-size:17px;margin:20px 0 4px;color:var(--navy)}
-.lead{color:var(--sub);font-size:14px;margin:0 0 12px;line-height:1.6}
-.how{display:flex;gap:10px;flex-wrap:wrap;margin:6px 0 14px}.how span{background:#fff;border:1px solid var(--line);border-radius:999px;padding:4px 10px;font-size:13px}
-/* 作品のカードの格子（MovieLens の初回の評点・おすすめの一覧と同じ配置：ポスター＋題名＋年＋ジャンル＋星） */
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:14px}
-@media (max-width:480px){.grid{grid-template-columns:repeat(2,1fr);gap:10px}}
-.card{background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column}
-.poster{aspect-ratio:2/3;position:relative;cursor:pointer;display:flex;align-items:flex-end;padding:10px;color:#fff;font-weight:700;font-size:15px;line-height:1.35;text-shadow:0 1px 2px rgba(0,0,0,.35)}
-.poster img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.poster .cap{position:relative}.poster .syn{position:relative;font-weight:500;font-size:12.5px;line-height:1.55;display:-webkit-box;-webkit-line-clamp:7;-webkit-box-orient:vertical;overflow:hidden;text-shadow:0 1px 2px rgba(0,0,0,.45)}.poster .gen{position:absolute;top:8px;left:8px;font-size:11px;font-weight:600;background:rgba(0,0,0,.28);padding:2px 7px;border-radius:999px}
-.poster .more{position:absolute;top:8px;right:8px;font-size:11px;background:rgba(255,255,255,.9);color:var(--navy);padding:2px 7px;border-radius:999px;text-shadow:none}
-.body{padding:8px 10px 10px;display:flex;flex-direction:column;gap:6px;flex:1}
-.title{font-weight:600;font-size:14px;line-height:1.35}.meta{color:var(--sub);font-size:12px}
-.stars{display:flex;align-items:center;gap:2px;flex-wrap:wrap}.stars button{border:none;background:none;padding:2px;font-size:22px;line-height:1;color:#c8ccd2}
-.stars button.on{color:var(--star)}.stars .lbl{flex-basis:100%;font-size:11px;color:var(--sub)}
-.wish{display:flex;align-items:center;gap:6px;justify-content:center;border-radius:8px}.wish.on{background:var(--navy);color:#fff;border-color:var(--navy)}
-.upper .card{border-top:4px solid var(--accent)}
-.foot{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin:22px 0 6px;padding:14px;background:#fff;border:1px solid var(--line);border-radius:10px}
-.foot .note{font-size:13px;color:var(--sub)}
-.small{font-size:12px;color:var(--sub)}footer{max-width:1120px;margin:0 auto;padding:12px 16px 28px;color:var(--sub);font-size:11px;line-height:1.7}
-footer a,.det a{color:var(--navy)}.hide{display:none!important}
-.consent{max-width:640px;margin:0 auto}.consent .box{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px 18px;font-size:14px;line-height:1.75}
-.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}.steps div{background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px;font-size:13px;text-align:center}
-.steps b{display:block;font-size:20px;color:var(--accent)}
-/* 作品の詳細（MovieLens の作品の頁の構成：ポスター・題名・年・話数・ジャンル・あらすじ・自分の評点・見たい・外部リンク） */
-.modal{position:fixed;inset:0;background:rgba(15,23,35,.55);z-index:10;display:flex;align-items:center;justify-content:center;padding:16px}
-.det{background:#fff;border-radius:12px;max-width:760px;width:100%;max-height:92vh;overflow:auto;display:grid;grid-template-columns:220px 1fr;gap:16px;padding:16px}
-@media (max-width:600px){.det{grid-template-columns:1fr}.det .poster{max-width:180px}}
-.det h3{margin:0 0 4px;font-size:20px}.det p{font-size:14px;line-height:1.75;margin:8px 0}.det .x{float:right}
-.thanks{max-width:640px;margin:20px auto;text-align:center}.thanks .box{background:#fff;border:1px solid var(--line);border-radius:12px;padding:20px}
-.thanks ul{text-align:left;font-size:14px;line-height:1.8}
+/* v0.5。手本は 1 つ：映画の記録サービス Letterboxd（letterboxd.com）。写したのは構造と手触りだけ
+ * （ポスターが主役の格子・細い枠のポスター・小さく字間を空けた節の見出しと細い罫・作品の頁の背景画像からポスターと題名へ降りる構成・
+ * 星と「見たい」をまとめた操作の枠・統計の数字で見せる振り返り）。素材・ロゴ・名前・文言・配色は写していない。
+ * 対応表と、その上に足したもの（スマホ主役・明朝の見出し・下から出る詳細・ポスターの色を拾う背景・印の意匠）は DESIGN_v05_ja.md。 */
+:root{
+  --bg:#0c0d10;--bg2:#111318;--surface:#171a20;--surface2:#1f232b;--line:#262a32;--line2:#363b45;
+  --ink:#eceae6;--sub:#a9adb5;--dim:#858a94;--accent:#ff6b47;--accent-ink:#1c0b05;--star:#f4b740;--off:#3b404a;--seal:#e4472a;
+  --serif:"Shippori Mincho B1","Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif;
+  --sans:system-ui,-apple-system,"Hiragino Sans","Noto Sans JP","Yu Gothic UI",sans-serif;
+  --gut:16px;--max:1120px;--ease:cubic-bezier(.2,.8,.2,1);--r:3px;
+}
+@media (min-width:760px){:root{--gut:32px}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
+html.lock{overflow:hidden}
+body{margin:0;font-family:var(--sans);background:var(--bg);color:var(--ink);font-size:15px;line-height:1.7;-webkit-tap-highlight-color:transparent;
+  font-feature-settings:"palt" 1;text-rendering:optimizeLegibility;-webkit-font-smoothing:antialiased}
+/* ほんの少しの粒子（フィルムの肌理）。色の帯は使わない */
+body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.05;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+main,header,footer{position:relative;z-index:1}
+a{color:var(--ink);text-decoration-color:var(--line2);text-underline-offset:3px}a:hover{text-decoration-color:var(--accent)}
+.hide{display:none!important}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:2px}
+.serif{font-family:var(--serif)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* ===== 見出し・ボタン ===== */
+button{font:inherit;color:inherit;cursor:pointer;border:1px solid var(--line2);background:var(--surface2);border-radius:8px;padding:10px 16px;min-height:44px;
+  transition:transform .12s var(--ease),background-color .2s,border-color .2s,color .2s;touch-action:manipulation}
+button:active{transform:scale(.97)}
+button.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:700;letter-spacing:.04em;padding:12px 22px}
+button.primary:hover{background:#ff7d5c}
+button.primary:disabled{background:var(--surface2);border-color:var(--line2);color:var(--dim);cursor:not-allowed;transform:none}
+button.ghost{background:transparent}
+button.link{background:none;border:none;padding:6px 0;min-height:0;color:var(--sub);text-decoration:underline;text-decoration-color:var(--line2);text-underline-offset:4px;font-size:13px}
+button.link:hover{color:var(--ink)}
+.eyebrow{font-size:11px;letter-spacing:.18em;color:var(--dim);font-weight:600}
+h1{font-family:var(--serif);font-weight:800;font-size:clamp(24px,5.6vw,34px);line-height:1.35;letter-spacing:.02em;margin:0 0 10px;word-break:auto-phrase;text-wrap:balance}
+.lead{color:var(--sub);font-size:14px;margin:0 0 6px;line-height:1.85;word-break:auto-phrase}.lead b{color:var(--ink);font-weight:600}
+/* 節の見出し：小さく字間を空けた文字と細い罫（手本の作り） */
+.sh{display:flex;align-items:baseline;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line);padding-bottom:8px;margin:34px 0 16px}
+.sh h2{margin:0;font-size:12.5px;font-weight:700;letter-spacing:.16em;color:var(--sub)}
+.sh span{font-size:11.5px;color:var(--dim);letter-spacing:.06em;white-space:nowrap}
+.ico{width:1em;height:1em;vertical-align:-.15em;fill:currentColor}
+
+/* ===== 頭：印＋名前、進み具合は下端の細い線 ===== */
+header{position:sticky;top:0;z-index:20;background:rgba(12,13,16,.82);backdrop-filter:saturate(1.4) blur(14px);-webkit-backdrop-filter:saturate(1.4) blur(14px);border-bottom:1px solid var(--line)}
+.bar{max-width:var(--max);margin:0 auto;height:56px;padding:0 var(--gut);padding-top:env(safe-area-inset-top);display:flex;align-items:center;gap:12px}
+.logo{display:flex;align-items:center;gap:10px;white-space:nowrap;text-decoration:none}
+.seal{width:26px;height:26px;border-radius:5px;background:var(--seal);color:#fff;display:grid;place-items:center;font-family:var(--serif);font-weight:800;font-size:16px;line-height:1;
+  box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.18);transform:rotate(-3deg)}
+.wm{font-family:var(--serif);font-weight:800;font-size:17px;letter-spacing:.06em}.wm small{font-size:11px;color:var(--sub);letter-spacing:.1em;margin-right:2px;font-weight:600}
+.badge{border:1px solid #6b5a2a;color:#f0d08a;border-radius:4px;padding:1px 7px;font-size:11px;white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis;flex:0 1 auto}
+.logo{flex:none}
+.prog{margin-left:auto;display:flex;align-items:center;gap:10px;font-size:12px;color:var(--sub);font-variant-numeric:tabular-nums;letter-spacing:.04em;white-space:nowrap}
+.track{position:absolute;left:0;right:0;bottom:-1px;height:2px;background:transparent}
+.fill{height:100%;width:0;background:var(--accent);transition:width .5s var(--ease)}
+#finishTop{min-height:34px;padding:5px 12px;font-size:12.5px;border-radius:6px;background:transparent}
+.prog.hide+#finishTop{margin-left:auto}
+@media (max-width:420px){.wm small{display:none}#finishTop{display:none}}
+
+main{max-width:var(--max);margin:0 auto;padding:0 var(--gut) 24px}
+section{animation:in .45s var(--ease) both}
+@keyframes in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+/* ===== 1. 入口：大きな背景画像から言葉へ降りる ===== */
+.hero{position:relative;margin:0 calc(-1 * var(--gut));min-height:min(78svh,640px);display:flex;align-items:flex-end;overflow:hidden}
+.heroBd{position:absolute;inset:0;background:var(--bg2)}
+.heroBd img{width:100%;height:100%;object-fit:cover;object-position:50% 30%;opacity:0;transition:opacity 1.2s var(--ease);
+  -webkit-mask-image:linear-gradient(180deg,#000 35%,transparent 98%),linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent);-webkit-mask-composite:source-in;
+  mask-image:linear-gradient(180deg,#000 35%,transparent 98%),linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent);mask-composite:intersect}
+.heroBd img.in{opacity:.5}
+.heroBd::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(12,13,16,.4),rgba(12,13,16,.05) 26%,rgba(12,13,16,.72) 58%,rgba(12,13,16,.9) 78%,var(--bg))}
+.heroIn{position:relative;z-index:1;padding:0 var(--gut) 8px;width:100%;max-width:var(--max);margin:0 auto}
+.heroIn h1{font-size:clamp(30px,8.2vw,58px);line-height:1.28;margin-bottom:18px;text-shadow:0 2px 24px rgba(0,0,0,.5)}
+.heroIn h1 span{display:block}
+.heroIn h1 em{font-style:normal;color:var(--accent)}
+.heroIn .lead{font-size:15px;color:#c9ccd2;max-width:34em}
+.heroCta{display:flex;gap:14px;align-items:center;margin:22px 0 4px;flex-wrap:wrap}
+.heroCta .small{font-size:12px;color:var(--sub);letter-spacing:.04em}
+.credit{position:absolute;right:var(--gut);top:14px;z-index:1;font-size:10.5px;color:rgba(236,234,230,.55);letter-spacing:.04em}
+.strip{display:grid;grid-auto-flow:column;grid-auto-columns:calc((100% - 5 * 8px) / 6);gap:8px;margin:26px 0 0}
+@media (max-width:600px){.strip{grid-auto-columns:calc((100% - 3 * 8px) / 4)}.strip .poster:nth-child(n+5){display:none}}
+.feat{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--line);border-block:1px solid var(--line);margin:34px 0 0}
+.feat div{word-break:auto-phrase;background:var(--bg);padding:18px 10px 16px;text-align:center;font-size:12.5px;color:var(--sub);line-height:1.6}
+.feat svg{display:block;margin:0 auto 8px;width:22px;height:22px;fill:none;stroke:var(--ink);stroke-width:1.5}
+.feat b{display:block;color:var(--ink);font-family:var(--serif);font-size:15px;font-weight:800;letter-spacing:.06em;margin-bottom:2px}
+.consent{max-width:720px;margin:0 auto}
+.consent .box{margin:36px 0 10px;scroll-margin-top:72px}
+.consent .box h2{font-family:var(--serif);font-size:20px;font-weight:800;letter-spacing:.04em;margin:0 0 12px}
+.consent ol{margin:0;padding:0;list-style:none;counter-reset:c;border-top:1px solid var(--line)}
+.consent li{counter-increment:c;position:relative;padding:12px 0 12px 34px;border-bottom:1px solid var(--line);font-size:13.5px;line-height:1.8;color:#c4c8cf}
+.consent li::before{content:counter(c,decimal-leading-zero);position:absolute;left:0;top:13px;font-size:11px;letter-spacing:.08em;color:var(--dim);font-variant-numeric:tabular-nums}
+.agreeRow{position:sticky;bottom:0;z-index:5;margin:0 calc(-1 * var(--gut));padding:14px var(--gut) calc(14px + env(safe-area-inset-bottom));
+  background:linear-gradient(180deg,rgba(12,13,16,0),var(--bg) 22%);display:flex;flex-direction:column;gap:12px}
+@media (min-width:760px){.agreeRow{flex-direction:row;align-items:center;justify-content:space-between;position:static;background:none;margin:18px 0 0;padding:0}}
+.check{display:flex;gap:12px;align-items:center;font-size:14px;cursor:pointer;min-height:44px}
+.check input{appearance:none;-webkit-appearance:none;margin:0;width:22px;height:22px;border:1.5px solid var(--line2);border-radius:4px;background:var(--surface);display:grid;place-items:center;flex:none;cursor:pointer;transition:background-color .15s,border-color .15s}
+.check input::after{content:"";width:6px;height:11px;border:solid var(--accent-ink);border-width:0 2.5px 2.5px 0;transform:rotate(45deg) translate(-1px,-1px) scale(0);transition:transform .15s var(--ease)}
+.check input:checked{background:var(--accent);border-color:var(--accent)}.check input:checked::after{transform:rotate(45deg) translate(-1px,-1px) scale(1)}
+#agree{width:100%}@media (min-width:760px){#agree{width:auto;min-width:220px}}
+
+/* ===== ポスター（主役）。細い枠・小さな角丸・画像が来るまでの影 ===== */
+.poster{position:relative;aspect-ratio:2/3;border-radius:var(--r);overflow:hidden;cursor:pointer;background:var(--surface);isolation:isolate;
+  transition:transform .18s var(--ease)}
+.poster::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.045) 50%,transparent 70%) var(--surface);background-size:220% 100%;animation:sk 1.3s linear infinite}
+.poster.ok::before{animation:none}
+@keyframes sk{from{background-position:120% 0}to{background-position:-120% 0}}
+.poster img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .35s var(--ease)}
+.poster img.in{opacity:1}
+.poster::after{content:"";position:absolute;inset:0;border-radius:var(--r);box-shadow:inset 0 0 0 1px rgba(255,255,255,.09);pointer-events:none;transition:box-shadow .18s}
+@media (hover:hover){.poster:hover::after{box-shadow:inset 0 0 0 2px var(--ink)}}
+.poster:active{transform:scale(.975)}
+.poster .cap{position:absolute;inset:auto 0 0 0;padding:10px;font-family:var(--serif);font-weight:800;font-size:14px;line-height:1.4}
+.poster .tag{position:absolute;left:6px;top:6px;font-size:10.5px;letter-spacing:.1em;font-weight:700;color:var(--ink);background:rgba(12,13,16,.72);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+  padding:2px 7px 2px 16px;border-radius:3px}
+.poster .tag::before{content:"";position:absolute;left:7px;top:50%;width:5px;height:5px;margin-top:-2.5px;border-radius:50%;background:var(--accent)}
+.poster.rated::after{box-shadow:inset 0 0 0 1px rgba(255,255,255,.09),inset 0 -3px 0 var(--star)}
+/* 見たい（しおりの形） */
+.heart{position:absolute;top:4px;right:4px;width:40px;height:40px;min-height:0;padding:0;border:none;border-radius:50%;background:rgba(12,13,16,.62);
+  backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);display:grid;place-items:center;color:var(--ink)}
+.heart svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;transition:transform .2s var(--ease)}
+.heart.on{background:var(--accent);color:var(--accent-ink)}.heart.on svg{fill:currentColor}
+.pop{animation:pop .28s var(--ease)}@keyframes pop{40%{transform:scale(1.28)}}
+
+/* 作品の札（ポスター＋題名＋星） */
+.card{display:flex;flex-direction:column;min-width:0}
+.card .title{margin-top:9px;font-weight:600;font-size:13.5px;line-height:1.45;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.card .meta{color:var(--dim);font-size:11.5px;letter-spacing:.02em;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stars{display:flex;align-items:center;margin:4px 0 0 -5px}
+.stars button{border:none;background:none;min-height:0;padding:9px 4px;border-radius:4px;color:var(--off);line-height:0;flex:1 1 0;max-width:34px}
+.stars button svg{width:100%;max-width:22px;height:auto;aspect-ratio:1;fill:currentColor;display:block;margin:auto}
+.stars button.on{color:var(--star)}
+.stars button:active{transform:scale(.88)}
+@media (hover:hover){.stars:hover button{color:var(--star)}.stars button:hover~button{color:var(--off)}}
+.stars .lbl{display:none}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:var(--dim);margin:8px 0 0;letter-spacing:.02em}
+.legend span{display:inline-flex;align-items:center;gap:4px}.legend svg{width:12px;height:12px;fill:var(--star)}
+
+/* 格子と横の列 */
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 14px}
+@media (min-width:520px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (min-width:760px){.grid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:28px 18px}}
+.row{display:grid;grid-auto-flow:column;grid-auto-columns:42%;gap:14px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scroll-padding:0 var(--gut);
+  margin:0 calc(-1 * var(--gut));padding:0 var(--gut) 10px;scrollbar-width:none}
+.row::-webkit-scrollbar{display:none}
+.row .card{scroll-snap-align:start}
+@media (min-width:520px){.row{grid-auto-columns:30%}}
+@media (min-width:760px){.row{grid-auto-columns:160px;gap:18px;scrollbar-width:thin;scrollbar-color:var(--line2) transparent}}
+
+/* ===== 2. 最初の評点 ===== */
+.pageHead{padding:30px 0 4px}
+.pageHead .eyebrow{margin-bottom:10px;display:block}
+#moreOnboard{display:block;margin:30px auto 0;background:transparent;min-width:220px}
+
+/* ===== 3. おすすめ：いちおしは大きく明朝の題名、ほかの候補は詰めて ===== */
+.firstq{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin:16px 0 0;font-size:12.5px;color:var(--sub)}
+.firstq button{min-height:36px;padding:6px 12px;font-size:12.5px;border-radius:999px;background:transparent}
+.firstq .done{color:var(--dim)}
+.xferBox{margin:12px 0 0;padding:12px 14px;background:var(--bg2);border:1px solid var(--line);border-radius:8px;font-size:12.5px;color:var(--sub);line-height:1.8}
+.xferBox input{width:100%;margin:6px 0;padding:8px;background:var(--surface2);border:1px solid var(--line2);color:var(--ink);border-radius:6px;font-size:12px}
+.welcome{margin:22px 0 0;padding:12px 14px;border-left:2px solid var(--accent);background:var(--bg2);font-size:13.5px;color:var(--sub)}
+.upper{position:relative;margin:30px calc(-1 * var(--gut)) 0;padding:4px var(--gut) 30px;background:linear-gradient(180deg,var(--bg2),transparent);border-top:1px solid var(--line)}
+.upper .sh{margin-top:20px}
+.upper .sh h2{color:var(--ink);display:flex;align-items:center;gap:8px}
+.upper .sh h2::before{content:"";width:8px;height:8px;background:var(--accent);border-radius:1px;transform:rotate(45deg)}
+.upper .grid{gap:26px 16px}
+@media (min-width:760px){.upper .grid{grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:34px 22px}}
+.upper .card .title{font-family:var(--serif);font-weight:800;font-size:15.5px;letter-spacing:.02em;margin-top:11px}
+.upper .poster{box-shadow:0 18px 40px -18px rgba(0,0,0,.9)}
+.lower .sh{margin-top:24px}
+@media (min-width:760px){.lower .grid{grid-template-columns:repeat(auto-fill,minmax(136px,1fr))}}
+@media (min-width:760px){.foot{margin:28px 0 0;bottom:14px;border:1px solid var(--line2);border-radius:12px;padding:10px 12px 10px 20px;box-shadow:0 18px 40px -12px rgba(0,0,0,.8)}
+  .upper{margin:30px 0 0;padding:4px 0 30px;background:none}}
+.tools{display:flex;gap:20px;flex-wrap:wrap;margin:40px 0 0;padding-top:14px;border-top:1px solid var(--line)}
+
+/* 下の固定の操作（親指の届くところ） */
+.foot{position:sticky;bottom:0;z-index:10;margin:28px calc(-1 * var(--gut)) 0;padding:12px var(--gut) calc(12px + env(safe-area-inset-bottom));
+  background:rgba(12,13,16,.94);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line);
+  display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.foot .note{font-size:12.5px;color:var(--sub);font-variant-numeric:tabular-nums;letter-spacing:.02em}
+.foot .btns{display:flex;gap:10px;flex:1 1 auto;justify-content:flex-end}
+@media (max-width:759px){.foot .note{width:100%;text-align:center}.foot .btns{width:100%}.foot .btns button{flex:0 0 auto;white-space:nowrap}.foot .btns button.primary{flex:1 1 auto}#toRec{width:100%}}
+
+/* ===== 作品の詳細：スマホは下から出る板、PC は中央。背景画像→ポスター→題名 ===== */
+.modal{position:fixed;inset:0;z-index:50;display:flex;align-items:flex-end;justify-content:center;background:rgba(4,5,7,.6);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);
+  animation:fade .25s var(--ease)}
+@keyframes fade{from{opacity:0}}
+.modal.out{animation:fade .2s var(--ease) reverse forwards}
+.det{--tint:40,44,52;position:relative;width:100%;max-height:92svh;overflow:auto;overscroll-behavior:contain;background:var(--bg2);border-radius:16px 16px 0 0;
+  box-shadow:0 -20px 60px rgba(0,0,0,.5);animation:up .34s var(--ease);padding-bottom:env(safe-area-inset-bottom)}
+.modal.out .det{animation:up .22s var(--ease) reverse forwards}
+@keyframes up{from{transform:translateY(100%)}}
+@media (min-width:760px){.modal{align-items:center;padding:24px}.det{max-width:900px;border-radius:12px;max-height:90vh;animation:rise .3s var(--ease)}
+  .modal.out .det{animation:rise .2s var(--ease) reverse forwards}}
+@keyframes rise{from{transform:translateY(16px) scale(.985);opacity:0}}
+.grab{position:sticky;top:0;height:0;z-index:4}
+.grab::before{content:"";position:absolute;left:50%;top:8px;width:38px;height:4px;margin-left:-19px;border-radius:4px;background:rgba(255,255,255,.35)}
+@media (min-width:760px){.grab{display:none}}
+.det .bd{position:relative;height:200px;overflow:hidden;background:rgb(var(--tint))}
+.det .bd img{width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .5s var(--ease)}
+.det .bd img.in{opacity:.8}
+.det .bd.soft img{filter:blur(22px) saturate(1.2);transform:scale(1.25)}
+.det .bd::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(17,19,24,.1),rgba(var(--tint),.25) 45%,var(--bg2))}
+@media (min-width:760px){.det .bd{height:300px}}
+.det .x{position:absolute;top:12px;right:12px;z-index:5;width:40px;height:40px;min-height:0;padding:0;border-radius:50%;border:none;background:rgba(12,13,16,.6);
+  backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);display:grid;place-items:center}
+.det .x svg{width:16px;height:16px;stroke:var(--ink);stroke-width:2;fill:none}
+.det .dhead{position:relative;z-index:2;display:grid;grid-template-columns:108px 1fr;gap:16px;align-items:end;padding:0 20px;margin-top:-84px}
+.det .dhead .poster{cursor:default;box-shadow:0 14px 34px -10px rgba(0,0,0,.85)}
+.det .dhead .poster:active{transform:none}
+.det h3{font-family:var(--serif);font-weight:800;font-size:21px;line-height:1.35;letter-spacing:.02em;margin:4px 0 2px;word-break:auto-phrase}
+.det .orig{font-size:12px;color:var(--dim);margin-bottom:2px}
+.det .meta{font-size:12.5px;color:var(--sub)}
+.det .meta b{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
+.det .body{padding:18px 20px 22px}
+.det .ov{font-size:14px;line-height:1.95;color:#cdd0d6;margin:18px 0 16px;word-break:auto-phrase}
+.panel{display:grid;grid-template-columns:auto 1fr;border:1px solid var(--line);border-radius:8px;background:var(--surface);overflow:hidden}
+.panel>*{padding:10px 14px}
+.panel .wish{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:86px;border:none;border-right:1px solid var(--line);border-radius:0;background:none;font-size:11.5px;color:var(--sub);letter-spacing:.06em}
+.panel .wish svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round}
+.panel .wish.on{color:var(--accent)}.panel .wish.on svg{fill:currentColor}
+.panel .rate{display:flex;flex-direction:column;justify-content:center;min-width:0}
+.panel .rate .eyebrow{font-size:10.5px}
+.panel .stars{margin:0 0 0 -4px}.panel .stars button{max-width:40px;padding:6px 4px}.panel .stars button svg{max-width:26px}
+.panel .stars .lbl{display:inline;margin-left:8px;font-size:12px;color:var(--sub);white-space:nowrap}
+.det .src{font-size:12px;color:var(--dim)}
+@media (min-width:760px){
+  .det .dhead{grid-template-columns:190px 1fr;gap:28px;padding:0 32px;margin-top:-140px}
+  .det h3{font-size:30px}
+  .det .body{padding:22px 32px 30px 250px;margin-top:-6px}
+}
+
+/* ===== 4. 終わり：好みのタイプ・共有カード ===== */
+.thanks{max-width:760px;margin:0 auto;text-align:center;padding-top:40px}
+.thanks .you{font-size:13px;color:var(--sub);letter-spacing:.2em;margin-top:14px}
+.typeName{font-family:var(--serif);font-weight:800;font-size:clamp(34px,9vw,56px);line-height:1.25;letter-spacing:.04em;margin:6px 0 8px;word-break:auto-phrase}
+.thanks .lead{text-align:center}
+.cardFrame{margin:26px auto 0;max-width:720px;border-radius:10px;overflow:hidden;box-shadow:0 0 0 1px var(--line),0 30px 60px -24px rgba(0,0,0,.9)}
+canvas#share{width:100%;display:block;aspect-ratio:1200/630}
+.shareBtns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:18px 0 0}
+@media (max-width:520px){.shareBtns button{flex:1 1 40%}.shareBtns .primary{flex-basis:100%}}
+.thanks .sh{text-align:left}
+.wlist{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 12px;text-align:left}
+@media (min-width:520px){.wlist{grid-template-columns:repeat(3,minmax(0,1fr))}}@media (min-width:760px){.wlist{grid-template-columns:repeat(5,minmax(0,1fr))}}
+.after{margin:34px 0 0;display:flex;flex-direction:column;align-items:center;gap:8px}
+
+footer{max-width:var(--max);margin:30px auto 0;padding:22px var(--gut) calc(30px + env(safe-area-inset-bottom));color:var(--dim);font-size:11px;line-height:1.8;border-top:1px solid var(--line)}
+footer a{color:var(--sub)}
+
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
 </style></head><body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 2.6l2.82 6.06 6.63.78-4.9 4.53 1.3 6.55L12 17.2l-5.85 3.32 1.3-6.55-4.9-4.53 6.63-.78z"/></symbol>
+  <symbol id="i-mark" viewBox="0 0 24 24"><path d="M6.5 3.5h11v17l-5.5-4-5.5 4z"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+</svg>
 <header><div class="bar">
-  <span class="logo">アニメの次の一本</span><span id="modeBadge" class="badge hide"></span>
+  <span class="logo" aria-label="アニメの次の一本"><span class="seal" aria-hidden="true">次</span><span class="wm"><small>アニメの</small>次の一本</span></span>
+  <span id="modeBadge" class="badge hide"></span>
   <div class="prog hide" id="progWrap"><span id="progText"></span><div class="track"><div class="fill" id="progFill"></div></div></div>
   <button class="ghost hide" id="finishTop">これで終わる</button>
 </div></header>
 <main>
 <!-- 1. 入口・同意 -->
-<section id="consent" class="consent">
-  <h1>見たいアニメを、あなたの好みから</h1>
-  <p class="lead">知っている作品に星をつけると、まだ見ていない作品をおすすめします。<b>3 分ほど</b>で終わります。</p>
-  <div class="steps"><div><b>1</b>知っている作品に星（5 作品以上）</div><div><b>2</b>おすすめから「見たい」を選ぶ</div><div><b>3</b>「これで終わる」で完了</div></div>
-  <div class="box">
-    <b>研究へのご協力のお願い</b>
-    <ul>
+<section id="consent" class="consent" aria-labelledby="heroTitle">
+  <div class="hero">
+    <div class="heroBd" id="heroBd"></div><span class="credit" id="heroCredit"></span>
+    <div class="heroIn">
+      <h1 id="heroTitle"><span>見た作品に、星を。</span><span>次の一本が、<em>見つかる。</em></span></h1>
+      <p class="lead">今期の新作から定番の名作まで。見たことのあるアニメに星をつけると、あなたに合う作品を選びます。最後に、あなたの「好みのタイプ」が一枚の画像になります。</p>
+      <div class="heroCta"><button class="primary" id="start">はじめる</button><span class="small">3 分・登録なし・無料</span></div>
+      <div class="strip" id="heroStrip" aria-hidden="true"></div>
+    </div>
+  </div>
+  <div class="feat">
+    <div><svg viewBox="0 0 24 24"><use href="#i-star"/></svg><b>星をつける</b>見たことのある 5 作品〜</div>
+    <div><svg viewBox="0 0 24 24"><use href="#i-mark"/></svg><b>見たいを選ぶ</b>おすすめから気になる作品</div>
+    <div><svg viewBox="0 0 24 24"><rect x="3.5" y="6" width="17" height="12" rx="1.5"/><path d="M7 14.5h6M7 11h3"/></svg><b>一枚で共有</b>あなたの好みのタイプ</div>
+  </div>
+  <div class="box" id="consentBox">
+    <span class="eyebrow">はじめる前に</span>
+    <h2>研究へのご協力のお願い</h2>
+    <ol>
       <li>このサイトは研究「<span id="study"></span>」のために、表示した作品と、あなたの操作（星・「見たい」・詳しく見た作品）を記録します。</li>
-      <li>氏名・メール・IP アドレスなど、あなたを特定できる情報は集めません。端末の中で作る無作為な番号で記録します。自由記述の欄はありません。</li>
+      <li>氏名・メール・IP アドレスなど、あなたを特定できる情報は集めません。端末の中で作る無作為な番号で記録します。同じ端末でまた来たときは、同じ番号の「何回目の訪問か」として記録します（別の端末とは、あなたが「別の端末で続ける」のリンクを使ったときだけ結びつけます。同じ端末を別の人が使った場合は区別できません）。自由記述の欄はありません。</li>
       <li>おすすめの並び（いちおし・ほかの候補）は、研究のため一部を無作為に入れ替えています。</li>
       <li>参加は自由で、いつでもやめられます。画面の下の「参加を取り消す」から、この端末の記録の削除を依頼できます。</li>
       <li>記録は統計の形で研究・論文に使い、個人が分からない形の匿名のデータとして公開することがあります。</li>
       <li>18 歳以上の方を対象としています。問い合わせ先：<span id="contact"></span></li>
-    </ul>
-    <label><input type="checkbox" id="age"> 18 歳以上で、上の内容に同意します</label>
-    <div style="margin-top:12px"><button class="primary" id="agree" disabled>同意して始める</button></div>
+    </ol>
+    <div class="agreeRow">
+      <label class="check"><input type="checkbox" id="age"> 18 歳以上で、上の内容に同意します</label>
+      <button class="primary" id="agree" disabled>同意して始める</button>
+    </div>
   </div>
 </section>
-<!-- 2. 最初の評点（MovieLens の新規の利用者の評点の画面） -->
+<!-- 2. 最初の評点 -->
 <section id="onboard" class="hide">
-  <h1>知っている作品に星をつけてください</h1>
-  <p class="lead">見たことのある作品だけで大丈夫です。<b>見ていない作品はそのまま</b>飛ばしてください。5 作品以上つけると、おすすめに進めます。</p>
-  <div class="how"><span>★1 好きではない</span><span>★3 ふつう</span><span>★5 とても好き</span><span>画像を押すと詳しく</span></div>
+  <div class="pageHead">
+    <span class="eyebrow">STEP 1 ／ 3</span>
+    <h1>見たことのある作品に、星を。</h1>
+    <p class="lead"><b>見ていない作品は飛ばして大丈夫</b>。5 作品以上つけると、おすすめに進めます。ポスターを押すと、あらすじが見られます。</p>
+    <div class="legend"><span><svg><use href="#i-star"/></svg>1 好きではない</span><span><svg><use href="#i-star"/></svg>3 ふつう</span><span><svg><use href="#i-star"/></svg>5 とても好き</span></div>
+    <div class="firstq hide" id="firstQ"><span>このサイトは初めてですか？（任意）</span><button data-a="first">はじめて</button><button data-a="other">別の端末・ブラウザで使ったことがある</button></div>
+  </div>
+  <div class="sh"><h2>今期・最近の新作</h2><span>横にスクロール →</span></div>
+  <div class="row" id="seasonRow"></div>
+  <div class="sh"><h2>定番・人気の作品</h2><span id="onboardCount"></span></div>
   <div class="grid" id="onboardList"></div>
-  <div class="foot"><span class="note" id="onboardNote">あと 5 作品で、おすすめに進めます</span><span><button id="moreOnboard">ほかの作品を出す</button> <button class="primary" id="toRec" disabled>おすすめを見る</button></span></div>
+  <button id="moreOnboard">ほかの作品を出す</button>
+  <div class="foot"><span class="note" id="onboardNote">あと 5 作品で、おすすめに進めます</span><span class="btns"><button class="primary" id="toRec" disabled>おすすめを見る</button></span></div>
 </section>
-<!-- 3. おすすめ（MovieLens のおすすめの一覧） -->
+<!-- 3. おすすめ -->
 <section id="rec" class="hide">
-  <h1>あなたへのおすすめ</h1>
-  <p class="lead">気になる作品は <b>「＋ 見たい」</b>を押してください。見たことがある作品には星を。画像を押すと作品の紹介が見られます。<br>おすすめは <b id="pageGoal">3</b> 頁あります。終わるときは、いつでも <b>「これで終わる」</b>を押してください。</p>
-  <div class="upper"><h2>いちおし</h2><div class="grid" id="upperList"></div></div>
-  <div class="lower"><h2>ほかの候補</h2><div class="grid" id="lowerList"></div></div>
-  <div class="foot"><span class="note" id="recNote"></span><span><button id="finishBottom">これで終わる</button> <button class="primary" id="more">次のおすすめへ</button></span></div>
-  <div class="small" style="margin-top:8px"><button id="csv">この端末の記録を CSV で保存</button> <button id="withdraw">参加を取り消す</button></div>
+  <p class="welcome hide" id="welcome"></p>
+  <div class="pageHead">
+    <span class="eyebrow">STEP 2 ／ 3</span>
+    <h1>あなたへのおすすめ</h1>
+    <p class="lead">気になる作品は <svg class="ico" viewBox="0 0 24 24" style="fill:none;stroke:currentColor;stroke-width:2"><use href="#i-mark"/></svg> で<b>見たい</b>に。見た作品には星を。ポスターを押すと、あらすじが開きます。全 <b id="pageGoal">3</b> 頁、いつでも「これで終わる」で好みのタイプへ。</p>
+  </div>
+  <div class="upper"><div class="sh"><h2>いちおし</h2><span>あなたの星から</span></div><div class="grid" id="upperList"></div></div>
+  <div class="lower"><div class="sh"><h2>ほかの候補</h2><span>こちらもどうぞ</span></div><div class="grid" id="lowerList"></div></div>
+  <div class="tools"><button class="link" id="csv">この端末の記録を CSV で保存</button><button class="link" id="xfer">別の端末で続ける</button><button class="link" id="withdraw">参加を取り消す</button></div>
+  <div class="xferBox hide" id="xferBox"></div>
+  <div class="foot"><span class="note" id="recNote"></span><span class="btns"><button id="finishBottom">これで終わる</button><button class="primary" id="more">次のおすすめへ</button></span></div>
 </section>
-<!-- 4. 終わり・お礼（研究のために足した画面。MovieLens にはない） -->
-<section id="thanks" class="hide thanks"><div class="box">
-  <h1>ご協力ありがとうございました</h1>
-  <p class="lead">これで完了です。画面を閉じて大丈夫です。</p>
+<!-- 4. 終わり：好みのタイプと共有カード -->
+<section id="thanks" class="hide thanks">
+  <span class="eyebrow">STEP 3 ／ 3 ・ ご協力ありがとうございました</span>
+  <div class="you">あなたは</div><div class="typeName" id="typeName"></div><p class="lead" id="typeLine"></p>
+  <div class="cardFrame"><canvas id="share" width="1200" height="630" aria-label="共有用の画像"></canvas></div>
+  <div class="shareBtns"><button class="primary" id="shareX">X で共有</button><button id="shareSave">画像を保存</button><button id="shareNative" class="hide">ほかのアプリで共有</button></div>
   <div id="wishSummary"></div>
-  <p><button id="continue">もう少しおすすめを見る</button></p>
-  <p class="small">記録の削除を希望するときは <button id="withdraw2">参加を取り消す</button></p>
-</div></section>
+  <div class="after"><button class="ghost" id="continue">もう少しおすすめを見る</button>
+    <button class="link" id="xfer2">別の端末で続ける</button>
+    <span class="small" style="font-size:12px;color:var(--dim)">記録の削除を希望するときは <button class="link" id="withdraw2">参加を取り消す</button></span></div>
+  <div class="xferBox hide" id="xferBox2"></div>
+</section>
 </main>
-<div class="modal hide" id="modal"><div class="det" id="det"></div></div>
-<footer>作品のデータ：<a href="https://www.wikidata.org/" target="_blank" rel="noopener">Wikidata</a>（CC0）の題名・年・話数・ジャンル。作品の紹介：<a href="https://ja.wikipedia.org/" target="_blank" rel="noopener">ウィキペディア日本語版</a>の各記事の冒頭（CC BY-SA 4.0、各作品の詳細に記事へのリンク）。ポスター画像：<a href="https://www.themoviedb.org/" target="_blank" rel="noopener">TMDb</a>（This product uses the TMDB API but is not endorsed or certified by TMDB.）。TMDb に画像がない作品は、ジャンルの色のカードに紹介文の冒頭を表示しています。</footer>
+<div class="modal hide" id="modal"><div class="det" id="det" role="dialog" aria-modal="true" aria-label="作品の詳細"></div></div>
+<footer>作品の情報・画像：<a href="https://www.themoviedb.org/" target="_blank" rel="noopener">TMDb</a>（This product uses the TMDB API but is not endorsed or certified by TMDB.）。画像の著作権は各作品の権利者に帰属します。研究用の非商用サイトです。見出しの書体：Shippori Mincho B1（SIL Open Font License）。</footer>
 <script src="config.js"></script><script src="genre_ja.js"></script><script src="data/items.js"></script><script src="logger.js"></script><script src="recommender.js"></script><script src="storage.js"></script><script src="app.js"></script>
 </body></html>

@@ -6,15 +6,15 @@
  * p_slot は方策全体の確率から計算して記録する。 */
 (function (root) {
   const CONFIG = {
-    version: "anime-rec-v0.3",   // v0.3：UX の作り直し（UX_DESIGN_ja.md）。段・探索・並びの規則は v0.2 と同じ
+    version: "anime-rec-v0.5.1",   // v0.5.1：監査の修正（rating=0 は星を外した、番号の形、取り消しで番号も消す、多タブの同期、引き継ぎリンク・任意の 1 問、性的な描写が主な作品を候補から除外。AUDIT_v05_independent_ja.md）。段・探索・並びの規則は同じ。v0.5：見た目と使い心地だけ作り直し（DESIGN_v05_ja.md）。記録の意味・段・探索・並びの規則は v0.4.1 と同じ。v0.4：作品を TMDb の最新・定番に、見た目を大きなポスターに（UX_DESIGN_ja.md §v0.4）。段・探索・並びの規則は v0.2 と同じ。推薦の式だけ TMDb の特徴に合わせた（rec）
     thresholds: [0.35, 0.60],            // t1, t2（模擬の候補のスコアのおよそ 3 分位、R149 草案）
     explore: { local: { on: true, epsB: 0.5, w: 0.08 } },  // 模擬で探索の行 ≥ 2,000（README の根拠）,
     ruleVersion: 1,
     candidatesPerPage: 30,
     flushEvery: 20,                      // 送信のまとめの件数
-    candidatePool: 150,                  // 候補 = まだ見ていないジャンルつき作品のうち人気の上位 150 から無作為に 30
+    candidatePool: 240,                  // 候補 = まだ見ていないジャンルつき作品のうち人気の上位 240 から無作為に 30
     onboardingCount: 20,
-    rec: { alpha: 2.0, beta: 1.0, gamma: -0.8 },   // s = σ(α·類似度 + β·人気(0〜1) + γ)
+    rec: { alpha: 1.4, beta: 1.0, delta: 0.5, gamma: -0.8 },   // s = σ(α·類似度 + β·人気(0〜1) + δ·評価 + γ)。模擬の利用者 300 人で段がおよそ 3 等分（0.35/0.29/0.36）、境界の帯 0.35 になるよう公開前に固定
   };
 
   function makeRng(seed) {                         // mulberry32

@@ -19,7 +19,7 @@
       ev.mode = opts.mode; ev.ts = now().toISOString(); ev.tz_offset_min = -now().getTimezoneOffset();
       ev.config_version = opts.configVersion;
       const q = read(QKEY); q.push(ev); write(QKEY, q);
-      const a = read(AKEY); a.push(ev); write(AKEY, a);      // 端末の中の控え（書き出し用）
+      const a = read(AKEY); a.push(ev); if (!write(AKEY, a.slice(-3000))) write(AKEY, []);      // 端末の中の控え（書き出し用）。端末の容量を守るため最新 3,000 件まで（送信の待ち行列 QKEY が優先）
       if (q.length >= opts.flushEvery) flush();
       return ev;
     }
@@ -28,10 +28,10 @@
       if (!ep() || sending) return { sent: 0, pending: read(QKEY).length };
       const q = read(QKEY); if (!q.length) return { sent: 0, pending: 0 };
       sending = true;
-      const batch = q.slice(0, 200);
+      const batch = q.slice(0, 100);   // keepalive の上限（約 64KB）に収めるため 100 件ずつ
       try {
         const res = await fetchFn(ep(), { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" },
-          body: JSON.stringify({ events: batch }) });
+          body: JSON.stringify({ events: batch }), keepalive: true });   // 画面を閉じる直前の送信も途中で切れないように
         const js = await res.json();
         if (!js || js.ok !== true) throw new Error("bad response");
         const sentIds = new Set(batch.map((e) => e.event_id));
