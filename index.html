@@ -76,12 +76,18 @@ header{position:sticky;top:0;z-index:20;background:rgba(12,13,16,.82);backdrop-f
 .wm{font-family:var(--serif);font-weight:800;font-size:17px;letter-spacing:.06em}.wm small{font-size:11px;color:var(--sub);letter-spacing:.1em;margin-right:2px;font-weight:600}
 .badge{border:1px solid #6b5a2a;color:#f0d08a;border-radius:4px;padding:1px 7px;font-size:11px;white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis;flex:0 1 auto}
 .logo{flex:none}
-.prog{margin-left:auto;display:flex;align-items:center;gap:10px;font-size:12px;color:var(--sub);font-variant-numeric:tabular-nums;letter-spacing:.04em;white-space:nowrap}
+.bar .grow{flex:1 1 0;min-width:0}
+.prog{display:flex;align-items:center;gap:10px;font-size:12px;color:var(--sub);font-variant-numeric:tabular-nums;letter-spacing:.04em;white-space:nowrap}
 .track{position:absolute;left:0;right:0;bottom:-1px;height:2px;background:transparent}
 .fill{height:100%;width:0;background:var(--accent);transition:width .5s var(--ease)}
 #finishTop{min-height:34px;padding:5px 12px;font-size:12.5px;border-radius:6px;background:transparent}
-.prog.hide+#finishTop{margin-left:auto}
-@media (max-width:420px){.wm small{display:none}#finishTop{display:none}}
+#mylistBtn{position:relative;display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:6px 12px;border-radius:999px;font-size:12.5px;background:transparent;white-space:nowrap}
+#mylistBtn svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round}
+#mylistBtn.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+#mylistBtn .n{min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--accent);color:var(--accent-ink);font-size:11px;font-weight:700;line-height:18px;text-align:center;font-variant-numeric:tabular-nums}
+#mylistBtn .n.zero{background:var(--line2);color:var(--sub)}
+#mylistBtn .n.bump{animation:bump .5s var(--ease)}@keyframes bump{30%{transform:scale(1.6)}60%{transform:scale(.9)}}
+@media (max-width:420px){.wm small{display:none}#finishTop{display:none}#mylistBtn .t{display:none}#mylistBtn{padding:6px 10px}}
 
 main{max-width:var(--max);margin:0 auto;padding:0 var(--gut) 24px}
 section{animation:in .45s var(--ease) both}
@@ -100,8 +106,16 @@ section{animation:in .45s var(--ease) both}
 .heroIn h1 span{display:block}
 .heroIn h1 em{font-style:normal;color:var(--accent)}
 .heroIn .lead{font-size:15px;color:#c9ccd2;max-width:34em}
-.heroCta{display:flex;gap:14px;align-items:center;margin:22px 0 4px;flex-wrap:wrap}
-.heroCta .small{font-size:12px;color:var(--sub);letter-spacing:.04em}
+.heroSmall{display:block;font-size:12px;color:var(--sub);letter-spacing:.04em;margin:14px 0 0}
+.hero .consent .box,.hero .box{margin:16px 0 8px;scroll-margin-top:72px;max-width:520px;padding:14px 16px 16px;background:rgba(12,13,16,.72);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1px solid var(--line2);border-radius:14px}
+.hero .box .consentShort{margin:10px 0 0;gap:8px}.hero .box .consentShort li{font-size:13px}
+.agreeRow .hint{min-height:18px;font-size:12px;color:var(--accent);letter-spacing:.02em}
+button.primary.off{background:var(--surface2);border-color:var(--line2);color:var(--dim)}
+.check.shake{animation:shake .45s var(--ease)}@keyframes shake{20%{transform:translateX(-7px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(2px)}}
+.check input{width:30px;height:30px;border-radius:8px;border-width:2px}
+.check input::after{width:8px;height:15px;border-width:0 3.5px 3.5px 0}
+.check input:checked{animation:chk .4s var(--ease)}@keyframes chk{40%{transform:scale(1.25)}}
+.check span{font-size:15px;font-weight:600}
 .credit{position:absolute;right:var(--gut);top:14px;z-index:1;font-size:10.5px;color:rgba(236,234,230,.55);letter-spacing:.04em}
 .strip{display:grid;grid-auto-flow:column;grid-auto-columns:calc((100% - 5 * 8px) / 6);gap:8px;margin:26px 0 0}
 @media (max-width:600px){.strip{grid-auto-columns:calc((100% - 3 * 8px) / 4)}.strip .poster:nth-child(n+5){display:none}}
@@ -116,14 +130,12 @@ section{animation:in .45s var(--ease) both}
 .consent .consentShort li::before{content:none}.consent .consentShort li{padding:10px 0}
 .consent li{counter-increment:c;position:relative;padding:12px 0 12px 34px;border-bottom:1px solid var(--line);font-size:13.5px;line-height:1.8;color:#c4c8cf}
 .consent li::before{content:counter(c,decimal-leading-zero);position:absolute;left:0;top:13px;font-size:11px;letter-spacing:.08em;color:var(--dim);font-variant-numeric:tabular-nums}
-.agreeRow{position:sticky;bottom:0;z-index:5;margin:0 calc(-1 * var(--gut));padding:14px var(--gut) calc(14px + env(safe-area-inset-bottom));
-  background:linear-gradient(180deg,rgba(12,13,16,0),var(--bg) 22%);display:flex;flex-direction:column;gap:12px}
-@media (min-width:760px){.agreeRow{flex-direction:row;align-items:center;justify-content:space-between;position:static;background:none;margin:18px 0 0;padding:0}}
+.agreeRow{margin:14px 0 0;display:flex;flex-direction:column;gap:6px}
 .check{display:flex;gap:12px;align-items:center;font-size:14px;cursor:pointer;min-height:44px}
 .check input{appearance:none;-webkit-appearance:none;margin:0;width:22px;height:22px;border:1.5px solid var(--line2);border-radius:4px;background:var(--surface);display:grid;place-items:center;flex:none;cursor:pointer;transition:background-color .15s,border-color .15s}
 .check input::after{content:"";width:6px;height:11px;border:solid var(--accent-ink);border-width:0 2.5px 2.5px 0;transform:rotate(45deg) translate(-1px,-1px) scale(0);transition:transform .15s var(--ease)}
 .check input:checked{background:var(--accent);border-color:var(--accent)}.check input:checked::after{transform:rotate(45deg) translate(-1px,-1px) scale(1)}
-#agree{width:100%}@media (min-width:760px){#agree{width:auto;min-width:220px}}
+#agree{width:100%;min-height:50px;font-size:16px}
 
 /* ===== ポスター（主役）。細い枠・小さな角丸・画像が来るまでの影 ===== */
 .poster{position:relative;aspect-ratio:2/3;border-radius:var(--r);overflow:hidden;cursor:pointer;background:var(--surface);isolation:isolate;
@@ -285,19 +297,82 @@ canvas#share{width:100%;display:block;aspect-ratio:1200/630}
 footer{max-width:var(--max);margin:30px auto 0;padding:22px var(--gut) calc(30px + env(safe-area-inset-bottom));color:var(--dim);font-size:11px;line-height:1.8;border-top:1px solid var(--line)}
 footer a{color:var(--sub)}
 
+/* ===== v0.6：手本は 1 つ＝ Duolingo の「押したらすぐ返る」手触り（DESIGN_v06_ja.md）。写したのは、すべてのタップに小さな返事（星が順に灯る・
+ * しおりが跳ねる・節目で紙吹雪・下からの短い知らせ・取り消しの 1 タップ）。キャラクター・連続日数・減点の演出・素材・配色は写さない（急かさない）。 ===== */
+.stars button.pop svg{animation:starpop .36s var(--ease) both}
+.stars button.pop{animation:none}
+@keyframes starpop{0%{transform:scale(.6)}55%{transform:scale(1.35) rotate(-8deg)}100%{transform:scale(1)}}
+.toasts{position:fixed;left:0;right:0;bottom:calc(86px + env(safe-area-inset-bottom));z-index:80;display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none;padding:0 var(--gut)}
+.toast{pointer-events:auto;display:flex;align-items:center;gap:12px;max-width:min(92vw,420px);padding:6px 8px 6px 16px;border-radius:999px;background:#eceae6;color:#15161a;font-size:13px;font-weight:600;
+  box-shadow:0 10px 30px -8px rgba(0,0,0,.8);animation:toastin .3s var(--ease) both}
+.toast.out{animation:toastin .22s var(--ease) reverse forwards}
+.toast button{min-height:32px;padding:4px 12px;border-radius:999px;border:none;background:#15161a;color:#fff;font-size:12.5px;font-weight:700}
+@keyframes toastin{from{opacity:0;transform:translateY(14px) scale(.96)}}
+.confetti{position:fixed;width:0;height:0;z-index:90;pointer-events:none}
+.confetti i{position:absolute;width:7px;height:10px;border-radius:2px;left:-3px;top:-5px}
+/* なぜおすすめ？（どの段の札にも同じ形で出す） */
+.why{display:flex;align-items:center;gap:7px;margin-top:5px;min-height:34px;font-size:11px;line-height:1.35;color:var(--sub);letter-spacing:.01em}
+.why .th{flex:none;position:relative;width:22px;height:32px;border-radius:2px;overflow:hidden;background:var(--surface2);box-shadow:inset 0 0 0 1px rgba(255,255,255,.1)}
+.why .th img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .3s}.why .th img.in{opacity:1}
+.why .tx{min-width:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:auto-phrase}
+.why .tx b{color:var(--star);font-weight:700;font-variant-numeric:tabular-nums}
+.why.chip .tx{display:inline-block;padding:2px 9px;border:1px solid var(--line2);border-radius:999px;color:var(--sub);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.det .whyFull{margin:14px 0 0;padding:10px 12px;border-left:2px solid var(--accent);background:var(--surface);font-size:13px;color:#cdd0d6;line-height:1.7}
+/* 自分用メモ（この端末だけ） */
+.memo{margin:14px 0 0}
+.memo .eyebrow{display:flex;align-items:center;gap:6px;font-size:10.5px}.memo .eyebrow svg{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:1.8}
+.memo textarea{width:100%;margin-top:6px;padding:9px 11px;resize:vertical;min-height:62px;background:var(--surface);border:1px solid var(--line2);border-radius:8px;color:var(--ink);font:inherit;font-size:14px;line-height:1.6}
+.memo textarea:focus{outline:2px solid var(--accent);outline-offset:1px}
+.memoLine{margin-top:3px;font-size:11.5px;color:var(--sub);display:flex;gap:5px;align-items:flex-start;line-height:1.4}
+.memoLine svg{flex:none;width:12px;height:12px;margin-top:2px;fill:none;stroke:currentColor;stroke-width:1.8}
+.memoLine span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:auto-phrase}
+/* おかえり（マイリスト or おすすめ） */
+.tiles{display:grid;grid-template-columns:1fr;gap:14px;margin:22px 0 0}
+@media (min-width:600px){.tiles{grid-template-columns:1fr 1fr}}
+.tile{display:flex;flex-direction:column;align-items:flex-start;gap:6px;text-align:left;min-height:150px;padding:18px 18px 16px;border-radius:14px;background:var(--surface);border:1px solid var(--line2);position:relative;overflow:hidden}
+.tile svg.big{width:26px;height:26px;fill:none;stroke:var(--ink);stroke-width:1.7;stroke-linejoin:round}
+.tile b{font-family:var(--serif);font-size:22px;font-weight:800;letter-spacing:.04em}
+.tile .sub{font-size:12.5px;color:var(--sub)}
+.tile.rec{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}.tile.rec svg.big{stroke:none;fill:var(--accent-ink)}.tile.rec .sub{color:rgba(28,11,5,.78)}
+.tile .mini{display:flex;margin-top:auto;padding-left:6px}
+.tile .mini .poster{width:42px;margin-left:-6px;cursor:default;box-shadow:0 6px 14px -4px rgba(0,0,0,.8)}
+/* マイリスト */
+.mlHead{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:22px 0 0}
+.mlHead button.link{font-size:13px;display:inline-flex;align-items:center;gap:6px;min-height:36px}
+.seg{display:flex;gap:6px;margin:14px 0 0;overflow-x:auto;scrollbar-width:none}.seg::-webkit-scrollbar{display:none}
+.seg button{flex:none;min-height:40px;padding:6px 14px;border-radius:999px;background:transparent;font-size:13px;color:var(--sub);display:inline-flex;gap:7px;align-items:center}
+.seg button b{font-variant-numeric:tabular-nums;font-weight:700;color:var(--dim)}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}.seg button[aria-pressed=true] b{color:var(--bg)}
+#mlGrid{margin-top:22px}
+#mlGrid .card{animation:in .35s var(--ease) both}
+.empty{margin:44px auto;max-width:300px;text-align:center;color:var(--sub);font-size:13.5px;display:flex;flex-direction:column;align-items:center;gap:14px}
+.empty svg{width:44px;height:44px;fill:none;stroke:var(--line2);stroke-width:1.4;stroke-linejoin:round}
+.addBox{margin:18px 0 0}
+.addBox input{width:100%;min-height:44px;padding:9px 14px;border-radius:999px;border:1px solid var(--line2);background:var(--surface);color:var(--ink);font:inherit;font-size:14px}
+.addBox input:focus{outline:2px solid var(--accent);outline-offset:1px}
+.mlTools{display:flex;gap:18px;flex-wrap:wrap;margin:34px 0 0;padding-top:14px;border-top:1px solid var(--line)}
+.mlTools .share{display:inline-flex;gap:6px;align-items:center}
+.mlTools svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.8}
+.panel .seen{font-size:11px;color:var(--star);letter-spacing:.06em;font-weight:700;margin-left:8px}
+
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
 </style></head><body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 2.6l2.82 6.06 6.63.78-4.9 4.53 1.3 6.55L12 17.2l-5.85 3.32 1.3-6.55-4.9-4.53 6.63-.78z"/></symbol>
   <symbol id="i-mark" viewBox="0 0 24 24"><path d="M6.5 3.5h11v17l-5.5-4-5.5 4z"/></symbol>
   <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 5.5C6.5 4.3 9.3 4.3 12 6c2.7-1.7 5.5-1.7 8-.5v13c-2.5-1.2-5.3-1.2-8 .5-2.7-1.7-5.5-1.7-8-.5z M12 6v13" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></symbol>
+  <symbol id="i-pen" viewBox="0 0 24 24"><path d="M4 20l1-4L16.5 4.5a1.8 1.8 0 012.5 0l.5.5a1.8 1.8 0 010 2.5L8 19z M14.5 6.5l3 3"/></symbol>
+  <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 15V4M8 8l4-4 4 4M5 13v6h14v-6"/></symbol>
+  <symbol id="i-star-line" viewBox="0 0 24 24"><path d="M12 2.6l2.82 6.06 6.63.78-4.9 4.53 1.3 6.55L12 17.2l-5.85 3.32 1.3-6.55-4.9-4.53 6.63-.78z" /></symbol>
   <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
 </svg>
 <header><div class="bar">
   <span class="logo" aria-label="アニメの次の一本"><span class="seal" aria-hidden="true">次</span><span class="wm"><small>アニメの</small>次の一本</span></span>
   <span id="modeBadge" class="badge hide"></span>
+  <span class="grow"></span>
   <div class="prog hide" id="progWrap"><span id="progText"></span><div class="track"><div class="fill" id="progFill"></div></div></div>
   <button class="ghost hide" id="finishTop">これで終わる</button>
+  <button class="ghost hide" id="mylistBtn" aria-label="マイリスト" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-mark"/></svg><span class="t">マイリスト</span><span class="n zero" id="mylistBadge" aria-hidden="true">0</span></button>
 </div></header>
 <main>
 <!-- 1. 入口・同意 -->
@@ -307,18 +382,9 @@ footer a{color:var(--sub)}
     <div class="heroIn">
       <h1 id="heroTitle"><span>次に見るアニメが、</span><span><em>見つかる。</em></span></h1>
       <p class="lead">星をつけるだけで、あなたに合うアニメと<br>「好みのタイプ」がわかります。</p>
-      <div class="heroCta"><button class="primary" id="start">はじめる</button><span class="small">3 分・登録なし・無料</span></div>
-      <div class="strip" id="heroStrip" aria-hidden="true"></div>
-    </div>
-  </div>
-  <div class="feat">
-    <div><svg viewBox="0 0 24 24"><use href="#i-star"/></svg><b>星をつける</b>見たことのある 5 作品〜</div>
-    <div><svg viewBox="0 0 24 24"><use href="#i-mark"/></svg><b>見たいを選ぶ</b>おすすめから気になる作品</div>
-    <div><svg viewBox="0 0 24 24"><rect x="3.5" y="6" width="17" height="12" rx="1.5"/><path d="M7 14.5h6M7 11h3"/></svg><b>一枚で共有</b>あなたの好みのタイプ</div>
-  </div>
+      <span class="small heroSmall">3 分・登録なし・無料</span>
   <div class="box" id="consentBox">
-    <span class="eyebrow">はじめる前に</span>
-    <h2>研究へのご協力のお願い</h2>
+    <span class="eyebrow">はじめる前に ・ 研究へのご協力のお願い</span>
     <ul class="consentShort">
       <li><svg viewBox="0 0 24 24"><path d="M4 12l5 5L20 6"/></svg>星・見たい・開いた作品を、研究のために記録します</li>
       <li><svg viewBox="0 0 24 24"><path d="M4 12l5 5L20 6"/></svg>名前・メール・IP は集めません</li>
@@ -328,17 +394,44 @@ footer a{color:var(--sub)}
     <details class="more"><summary>くわしい説明</summary>
     <ol>
       <li>このサイトは研究「<span id="study"></span>」のために、表示した作品と、あなたの操作（星・「見たい」・詳しく見た作品）を記録します。</li>
-      <li>氏名・メール・IP アドレスなど、あなたを特定できる情報は集めません。端末の中で作る無作為な番号で記録します。同じ端末でまた来たときは、同じ番号の「何回目の訪問か」として記録します（別の端末とは、あなたが「別の端末で続ける」のリンクを使ったときだけ結びつけます。同じ端末を別の人が使った場合は区別できません）。自由記述の欄はありません。</li>
+      <li>氏名・メール・IP アドレスなど、あなたを特定できる情報は集めません。端末の中で作る無作為な番号で記録します。同じ端末でまた来たときは、同じ番号の「何回目の訪問か」として記録します（別の端末とは、あなたが「別の端末で続ける」のリンクを使ったときだけ結びつけます。同じ端末を別の人が使った場合は区別できません）。自由記述の送信欄はありません（作品ごとの自分用メモは、この端末の中だけに保存し、送信しません）。</li>
       <li>おすすめの並び（いちおし・ほかの候補）は、研究のため一部を無作為に入れ替えています。</li>
       <li>参加は自由で、いつでもやめられます。画面の下の「参加を取り消す」から、この端末の記録の削除を依頼できます。</li>
       <li>記録は統計の形で研究・論文に使い、個人が分からない形の匿名のデータとして公開することがあります。</li>
       <li>18 歳以上の方を対象としています。問い合わせ先：<span id="contact"></span></li>
     </ol></details>
     <div class="agreeRow">
-      <label class="check"><input type="checkbox" id="age"> 18 歳以上で、上の内容に同意します</label>
-      <button class="primary" id="agree" disabled>同意して始める</button>
+      <label class="check" id="ageRow"><input type="checkbox" id="age"><span>18 歳以上で、内容に同意します</span></label>
+      <span class="hint" id="agreeHint" role="status"></span>
+      <button class="primary off" id="agree" aria-disabled="true">はじめる</button>
     </div>
   </div>
+      <div class="strip" id="heroStrip" aria-hidden="true"></div>
+    </div>
+  </div>
+  <div class="feat">
+    <div><svg viewBox="0 0 24 24"><use href="#i-star"/></svg><b>星をつける</b>見たことのある 5 作品〜</div>
+    <div><svg viewBox="0 0 24 24"><use href="#i-mark"/></svg><b>見たいを選ぶ</b>おすすめから気になる作品</div>
+    <div><svg viewBox="0 0 24 24"><rect x="3.5" y="6" width="17" height="12" rx="1.5"/><path d="M7 14.5h6M7 11h3"/></svg><b>一枚で共有</b>あなたの好みのタイプ</div>
+  </div>
+</section>
+<!-- 1b. おかえり：マイリストかおすすめかを選ぶ（再訪） -->
+<section id="home" class="hide">
+  <div class="pageHead"><span class="eyebrow">おかえりなさい</span><h1>今日は、どちらから？</h1></div>
+  <div class="tiles">
+    <button class="tile" id="goMylist"><svg class="big" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-mark"/></svg><b>マイリスト</b><span class="sub" id="homeCount"></span><span class="mini" id="homeMini" aria-hidden="true"></span></button>
+    <button class="tile rec" id="goRec"><svg class="big" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-star"/></svg><b>おすすめ</b><span class="sub">前回の星の続きから</span></button>
+  </div>
+</section>
+<!-- 1c. マイリスト：見たい・見た・原作で読んだ。星はあとから直せる -->
+<section id="mylist" class="hide" aria-label="マイリスト">
+  <div class="mlHead"><button class="link" id="mlBack">← もどる</button><span class="eyebrow">マイリスト</span></div>
+  <div class="seg" role="group" aria-label="リストの種類"><button id="tabWant" data-tab="want" aria-pressed="true">見たい <b>0</b></button><button id="tabSeen" data-tab="seen" aria-pressed="false">見た <b>0</b></button><button id="tabBook" data-tab="book" aria-pressed="false">原作で読んだ <b>0</b></button></div>
+  <div class="addBox"><input id="mlSearch" type="search" placeholder="見た作品を探して記録" aria-label="見た作品を探して記録" autocomplete="off"></div>
+  <div class="grid" id="mlSearchRes"></div>
+  <div class="grid" id="mlGrid"></div>
+  <div class="mlTools"><button class="link share" id="mlShare"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-share"/></svg>見たいリストを共有</button><button class="link" id="xfer3">別の端末で続ける</button><button class="link" id="withdraw3">参加を取り消す</button></div>
+  <div class="xferBox hide" id="xferBox3"></div>
 </section>
 <!-- 2. 最初の評点 -->
 <section id="onboard" class="hide">
@@ -377,11 +470,13 @@ footer a{color:var(--sub)}
   <div class="shareBtns"><button class="primary" id="shareX">X で共有</button><button id="shareSave">画像を保存</button><button id="shareNative" class="hide">ほかのアプリで共有</button></div>
   <div id="wishSummary"></div>
   <div class="after"><button class="ghost" id="continue">もう少しおすすめを見る</button>
+    <button class="ghost" id="thanksList">マイリストを見る</button>
     <button class="link" id="xfer2">別の端末で続ける</button>
     <span class="small" style="font-size:12px;color:var(--dim)">記録の削除を希望するときは <button class="link" id="withdraw2">参加を取り消す</button></span></div>
   <div class="xferBox hide" id="xferBox2"></div>
 </section>
 </main>
+<div class="toasts" id="toasts" aria-live="polite"></div>
 <div class="modal hide" id="modal"><div class="det" id="det" role="dialog" aria-modal="true" aria-label="作品の詳細"></div></div>
 <footer>作品の情報・画像：<a href="https://www.themoviedb.org/" target="_blank" rel="noopener">TMDb</a>（This product uses the TMDB API but is not endorsed or certified by TMDB.）。画像の著作権は各作品の権利者に帰属します。非商用のサイトです。見出しの書体：Shippori Mincho B1（SIL Open Font License）。</footer>
 <script src="config.js"></script><script src="genre_ja.js"></script><script src="data/items.js"></script><script src="logger.js"></script><script src="recommender.js"></script><script src="storage.js"></script><script src="app.js"></script>

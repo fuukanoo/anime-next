@@ -21,5 +21,30 @@
     const q = (item.votes || 0) >= 20 ? ((item.vote || 7) - 7) / 2 : 0;
     return 1 / (1 + Math.exp(-(rec.alpha * sim + rec.beta * pop + (rec.delta || 0) * q + rec.gamma)));
   }
-  root.AnimeRec = { genreVec, userVec, score };
+  // 「なぜおすすめ？」（v0.6）。利用者の星と作品の特徴（ジャンル・人気・評価）だけから決める。段・探索・スコアの順位は使わない
+  // （どの段のどの札にも同じ規則で出すため、段の処置と交絡しない）。乱数も使わない（同じ入力なら同じ答え）。
+  // 返す値：{kind:"like", genre, refs:[{id,rating}...]}（星 4 以上でジャンルが重なる作品。重なりの数→星→id の順で先頭が代表）
+  //        {kind:"genre", genre} / {kind:"popular"} / {kind:"rated"} / {kind:"fresh"}（重なる作品がないときの代わり）
+  function reason(item, ratings, itemsById, vocab, u, popMax) {
+    const gs = item.genres || [];
+    const refs = [];
+    Object.entries(ratings).forEach(([id, r]) => {
+      if (!(r >= 4) || id === item.id || !itemsById[id]) return;
+      const shared = itemsById[id].genres.filter((g) => gs.includes(g));
+      if (shared.length) refs.push({ id, rating: r, n: shared.length, shared });
+    });
+    const gscore = (g) => { const k = vocab.indexOf(g); return k >= 0 ? u[k] : -Infinity; };
+    if (refs.length) {
+      refs.sort((a, b) => b.n - a.n || b.rating - a.rating || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+      const shared = refs[0].shared.slice().sort((a, b) => gscore(b) - gscore(a) || vocab.indexOf(a) - vocab.indexOf(b));
+      return { kind: "like", genre: shared[0], refs: refs.slice(0, 3).map((r) => ({ id: r.id, rating: r.rating })) };
+    }
+    const pg = gs.filter((g) => gscore(g) > 0).sort((a, b) => gscore(b) - gscore(a) || vocab.indexOf(a) - vocab.indexOf(b))[0];
+    if (pg) return { kind: "genre", genre: pg };
+    const pop = Math.log(1 + item.popularity) / Math.log(1 + popMax);
+    if (pop >= 0.75) return { kind: "popular" };
+    if ((item.votes || 0) >= 20 && (item.vote || 0) >= 8) return { kind: "rated" };
+    return { kind: "fresh" };
+  }
+  root.AnimeRec = { genreVec, userVec, score, reason };
 })(typeof window !== "undefined" ? window : module.exports);
