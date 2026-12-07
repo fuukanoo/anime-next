@@ -1,4 +1,4 @@
-/* アニメの次の一本 v0.6（マイリスト・星の後からの修正・「なぜおすすめ？」・小さな返事。設計は DESIGN_v06_ja.md。v0.5 は Letterboxd の構造、v0.6 の手触りは Duolingo）。
+/* アニメの次の一本 v0.6.2（再訪のホームは Letterboxd のホーム＋ Netflix の「続きを見る」の構造。HOME_REDESIGN_SPEC_ja.md）。v0.6（マイリスト・星の後からの修正・「なぜおすすめ？」・小さな返事。設計は DESIGN_v06_ja.md。v0.5 は Letterboxd の構造、v0.6 の手触りは Duolingo）。
  * v0.6 の記録：マイリスト（と検索・完了画面）での星・見たい・原作の変更は row_id の頭が mylist- / book1-mylist- / book0-mylist-、page = -1
  * （page 0 の最初の評点、page ≥ 1 の推薦への反応と混ざらない）。自由記述のメモは localStorage だけに置き、S（送信・CSV）には一切渡さない。
  * 「なぜおすすめ？」は星と作品の特徴だけから、どの段の札にも同じ規則で出す（段・探索・スコアの順位は使わない）。
@@ -128,7 +128,7 @@
       if (e.key === "anime_rec_wished_v4" && e.newValue) { wished.clear(); JSON.parse(e.newValue).forEach((x) => wished.add(x)); }
       if (e.key === "anime_rec_memo_v1" && e.newValue) { Object.keys(memos).forEach((k) => delete memos[k]); Object.assign(memos, JSON.parse(e.newValue)); }
       if (e.key === "anime_rec_ts_v1" && e.newValue) Object.assign(tsMap, JSON.parse(e.newValue));
-      updateBadge();
+      updateBadge(); homeRefresh();
     } catch (err) { /* 壊れた値は無視 */ }
   }
   window.addEventListener("storage", (e) => applyKey(e.key, e.newValue));
@@ -221,7 +221,7 @@
     const p = el("div", "poster"); p.dataset.item = i.id;
     if (i.poster) p.appendChild(img(i.poster, i.title, p)); else { p.classList.add("ok"); p.appendChild(el("span", "cap", i.title)); }
     if (opts.tag) p.appendChild(el("span", "tag", opts.tag));
-    if (opts.wish) p.appendChild(heart(i.id, opts.onWish));
+    if (opts.wish && !opts.noHeart) p.appendChild(heart(i.id, opts.onWish));
     p.__paint = () => p.classList.toggle("rated", ratings[i.id] >= 1); p.__paint();
     p.setAttribute("role", "button"); p.tabIndex = 0; p.setAttribute("aria-label", `${i.title}（詳しく見る）`);
     p.onclick = () => openDetail(i, opts);
@@ -362,6 +362,7 @@
     const done = () => { m.classList.add("hide"); m.classList.remove("out"); $("det").style.transform = ""; };
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) done(); else { m.classList.add("out"); setTimeout(done, 210); }
     lastFocus && lastFocus.focus && lastFocus.focus({ preventScroll: true });
+    if (homeDirty) setTimeout(homeRefresh, 240);   // ホームから開いた詳細で星・見たいを変えたら、板が閉じてからホームを描き直す
   }
   $("modal").onclick = (e) => { if (e.target.id === "modal") closeDetail(); };
   window.addEventListener("popstate", () => { if (skipPop > 0) { skipPop -= 1; return; } if (sheetPushed) closeDetail(true); });
@@ -400,7 +401,7 @@
     VIEWS.forEach((x) => $(x).classList.toggle("hide", x !== v)); cur = v;
     $("mylistBtn").classList.toggle("hide", v === "consent"); $("mylistBtn").classList.toggle("on", v === "mylist"); $("mylistBtn").setAttribute("aria-pressed", v === "mylist" ? "true" : "false");
     $("finishTop").classList.toggle("hide", v !== "rec");
-    if (v === "mylist") window.scrollTo(0, 0); else if (scrollPos[v] && v !== "home") window.scrollTo(0, scrollPos[v]); else window.scrollTo(0, 0);
+    if (v === "mylist") window.scrollTo(0, 0); else if (scrollPos[v]) window.scrollTo(0, scrollPos[v]); else window.scrollTo(0, 0);
   }
 
   // マイリスト：見たい（星のまだない見たい）・見た（星のある作品）・原作で読んだ。変更は row_id の頭 mylist-、page = -1 で記録する
@@ -418,7 +419,8 @@
   };
   function scheduleMylist(i, what) {   // 星・見たいを変えたら、少し待ってから並べ直す（札が急に消えて慌てないように）
     if (what === "rate" && wished.has(i.id) && mlTab === "want" && cur === "mylist") toast("見たに移しました");
-    clearTimeout(mlTimer); mlTimer = setTimeout(() => { if (cur === "mylist") renderMylist(); }, 900);
+    homeDirty = true;
+    clearTimeout(mlTimer); mlTimer = setTimeout(() => { if (cur === "mylist") renderMylist(); else homeRefresh(); }, 900);
   }
   function renderMylist() {
     const counts = { want: mlIds("want").length, seen: mlIds("seen").length, book: mlIds("book").length };
@@ -462,13 +464,118 @@
     else (navigator.clipboard ? navigator.clipboard.writeText(text + " " + shareUrl()) : Promise.reject()).then(() => toast("コピーしました"), () => toast("コピーできませんでした"));
   };
   const canRestore = () => { const lp = flowState.lastPage; return !flowState.ended && !!lp && Array.isArray(lp.rows) && lp.rows.length > 0 && lp.page === page && !recRendered; };
+  // ===== 再訪のホーム（v0.6.2。HOME_REDESIGN_SPEC_ja.md）=====
+  // 出すのは本人が星・見たいを付けた作品だけ。おすすめの候補は出さない（impression を作らない）。ここから開いた詳細での星・見たいの変更は
+  // マイリストと同じ記録（mylistOpts：row_id の頭 mylist-、page = -1）。飾りの動きは rng を使わない。
+  const GCOL = { "アクション・冒険": "#ff6b47", "SF・ファンタジー": "#7f8cff", "コメディ": "#f4b740", "ドラマ": "#4fb7a3", "恋愛": "#f08bb0", "ミステリー": "#9a7bd8",
+    "サスペンス": "#5aa7e8", "犯罪": "#8d99a8", "ホラー": "#c9524a", "ファミリー": "#8fcf6b", "戦争・歴史": "#b89a6a", "音楽": "#e58a3c" };
+  const HOME_ROW_MAX = 15;
+  let homeDirty = false, tasteSeen = false, tasteIO = null;
+  function homeRefresh() {   // ホームの表示中だけ描き直す。詳細の板が開いている間は、閉じるまで待つ
+    if (cur !== "home") { homeDirty = false; return; }
+    if (!$("modal").classList.contains("hide")) { homeDirty = true; return; }
+    renderHome();
+  }
+  function starLine(v) { const s = el("div", "hs"); s.setAttribute("role", "img"); s.setAttribute("aria-label", `星 ${v}`); for (let k = 0; k < 5; k++) s.appendChild(icon("star", k < v ? "on" : "")); return s; }
+  function ghost(name) { const g = el("div", "hGhost"); g.setAttribute("aria-hidden", "true"); g.appendChild(icon(name)); return g; }
+  function countUp(node, to, dec) {   // 数字が 0 から上がる（飾り）。動きを減らす設定では最初から最後の値
+    const fmt = (v) => v.toFixed(dec || 0);
+    if (reduced() || !window.requestAnimationFrame) { node.textContent = fmt(to); return; }
+    const t0 = performance.now(), dur = 800;
+    const step = (now) => { const k = Math.min(1, (now - t0) / dur); node.textContent = fmt(to * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(step); };
+    node.textContent = fmt(0); requestAnimationFrame(step);
+  }
   function renderHome() {
-    const sub = $("goRec").querySelector(".sub"); if (sub) sub.textContent = canRestore() ? `前回の続き（おすすめ ${page} 頁目）から` : "前回の星の続きから";
-    const n = wantCount(), m = mlIds("seen").length;
-    $("homeCount").textContent = `見たい ${n} ・ 見た ${m}`;
-    const mini = $("homeMini"); mini.innerHTML = "";
-    mlIds("want").slice(0, 4).forEach((id) => { const p = el("div", "poster"); p.style.cursor = "default"; p.appendChild(img(byId[id].poster || "", "", p)); mini.appendChild(p); });
+    homeDirty = false;
+    const keep = document.activeElement && $("home").contains(document.activeElement) ? document.activeElement.dataset.item : null;
+    const want = mlIds("want"), seen = mlIds("seen");
+    // 1 枚目：いちばん新しい「見たい」の作品の場面の画像。見たいがなければ、星の高い「見た」作品の画像だけを敷く
+    const hi = want.length ? byId[want[0]] : null;
+    const fb = hi || seen.map((id) => byId[id]).filter((i) => i.backdrop).sort((a, b) => ratings[b.id] - ratings[a.id])[0] || null;
+    const bd = $("hBd"), bsrc = fb ? (fb.backdrop || fb.poster_lg || fb.poster || "") : "";
+    bd.parentElement.classList.toggle("bare", !bsrc);   // 敷く画像がないときは、空の黒い面を作らない
+    if (bd.dataset.src !== bsrc) {
+      bd.innerHTML = ""; bd.dataset.src = bsrc; bd.classList.toggle("soft", !!fb && !fb.backdrop);
+      if (bsrc) { const im = img(bsrc, ""); im.loading = "eager"; if (fb.backdrop) { im.srcset = `${fb.backdrop} 780w, ${fb.backdrop.replace("/w780/", "/w1280/")} 1280w`; im.sizes = "100vw"; } bd.appendChild(im); }
+    }
+    $("hEye").textContent = hi ? "次はこれ？" : "おかえり";
+    $("hTitle").textContent = hi ? hi.title : "次の一本へ。";
+    $("hMeta").textContent = hi ? metaText(hi) : "";
+    $("hCredit").textContent = hi || !fb ? "" : fb.title;
+    const hit = $("hHit"); hit.classList.toggle("hide", !hi);
+    if (hi) { hit.dataset.item = hi.id; hit.setAttribute("aria-label", `『${hi.title}』を詳しく見る`); hit.onclick = () => openDetail(hi, mylistOpts(hi)); }
+    $("homeCount").textContent = want.length || ""; $("goMylist").setAttribute("aria-label", `マイリスト（見たい ${want.length} 作品）`);
+    // おすすめへの帯：途中の頁があれば「前回の続き k 頁目」。左のポスターは本人が高い星をつけた作品（おすすめの候補ではない）
+    const resume = canRestore(), lack = Math.max(0, MIN_RATED - nRated());   // 星が足りないとき（ホームで星を外した）は、帯の先は最初の評点（goRec の規則のまま）
+    $("bandMain").textContent = lack ? "星をつけよう" : resume ? "前回の続き" : "おすすめの続き";
+    const sub = $("bandSub"); sub.innerHTML = "";
+    if (lack) { sub.appendChild(icon("star")); sub.appendChild(el("span", "", `あと ${lack} 作品`)); }
+    else if (resume) { const pp = el("i", "pips"); for (let k = 1; k <= Math.max(PAGE_GOAL, page); k++) pp.appendChild(el("i", k <= page ? "on" : "")); sub.appendChild(pp); sub.appendChild(el("span", "", `${page} 頁目`)); }
+    else { sub.appendChild(icon("star")); sub.appendChild(el("span", "", `${nRated()} 作品から`)); }
+    $("goRec").setAttribute("aria-label", lack ? `星をつける（おすすめまで、あと ${lack} 作品）` : resume ? `おすすめへ（前回の続き ${page} 頁目）` : `おすすめの続きへ（星 ${nRated()} 作品から）`);
+    const stack = $("bandStack"); stack.innerHTML = "";
+    seen.map((id) => byId[id]).filter((i) => i.poster).sort((a, b) => ratings[b.id] - ratings[a.id]).slice(0, 3)
+      .forEach((i) => { const p = el("span", "poster"); p.appendChild(img(i.poster, "", p)); stack.appendChild(p); });
+    // 横の列：見たい（新しい順、最後に「＋ 探して追加」）と、見た（星をポスターの下に小さく）
+    const fill = (boxId, ids, withStars, empty) => {
+      const box = $(boxId); box.innerHTML = ""; box.scrollLeft = 0;
+      ids.slice(0, HOME_ROW_MAX).forEach((id, k) => {
+        const i = byId[id], w = el("div", "hp"); w.style.animationDelay = Math.min(k, 8) * 45 + "ms";
+        w.appendChild(poster(i, Object.assign(mylistOpts(i), { noHeart: true })));
+        if (withStars) w.appendChild(starLine(ratings[id])); box.appendChild(w);
+      });
+      return box;
+    };
+    const addTile = () => { const b = el("button", "hAdd"), pl = el("span", "plus"); pl.appendChild(icon("plus")); b.appendChild(pl); b.appendChild(el("span", "", "探して追加"));
+      b.onclick = () => { openMylist("want"); setTimeout(() => { try { $("mlSearch").focus(); } catch (e) { /* 無視 */ } }, 60); }; return b; };
+    const wb = fill("hWant", want, false);
+    if (!want.length) { wb.appendChild(addTile()); wb.appendChild(ghost("mark")); wb.appendChild(ghost("mark")); } else wb.appendChild(addTile());
+    const sb = fill("hSeen", seen, true);
+    if (!seen.length) { sb.appendChild(ghost("star-line")); sb.appendChild(ghost("star-line")); sb.appendChild(ghost("star-line")); }
+    const allBtn = (id, n, tab) => { const b = $(id); b.textContent = n ? `すべて ${n} →` : ""; b.classList.toggle("hide", !n); b.setAttribute("aria-label", `${tab === "want" ? "見たい" : "見た"}をすべて見る（${n} 作品）`); b.onclick = () => openMylist(tab); };
+    allBtn("hWantAll", want.length, "want"); allBtn("hSeenAll", seen.length, "seen");
+    renderTaste(seen, want.length);
     updateBadge();
+    if (keep) { const f = $("home").querySelector(`[data-item="${keep}"]`); f && f.focus && f.focus({ preventScroll: true }); }
+  }
+  // 好みの図：タイプの名前（完了画面と同じ決め方）、ジャンルの横棒 3 本（星の合計＝平均×数）、数字 3 つ、星の分布。表示だけで、記録・推薦には使わない
+  function renderTaste(seen, nWant) {
+    const box = $("hTaste"); box.innerHTML = "";
+    const sum = {}, cnt = {}, hist = [0, 0, 0, 0, 0]; let tot = 0;
+    seen.forEach((id) => { const r = ratings[id]; tot += r; hist[r - 1] += 1; byId[id].genres.forEach((g) => { sum[g] = (sum[g] || 0) + r; cnt[g] = (cnt[g] || 0) + 1; }); });
+    // 棒は星の合計（平均×数）の大きい順に 3 本。ただしタイプの名前のもとになったジャンル（完了画面・共有カードと同じ決め方＝星の平均がいちばん高い）は
+    // 必ず 1 本目に置き、印を付ける（名前と棒が食い違って見えないように）。棒の長さはどれも星の合計
+    const ty = seen.length ? myType() : null, tg = ty && ty.genres.length && sum[ty.genres[0]] ? ty.genres[0] : null;
+    const bySum = Object.keys(sum).sort((a, b) => sum[b] - sum[a] || vocab.indexOf(a) - vocab.indexOf(b));
+    const top = (tg ? [tg].concat(bySum.filter((g) => g !== tg)) : bySum).slice(0, 3), smax = Math.max(1, ...top.map((g) => sum[g]));
+    const left = el("div"), right = el("div");
+    left.appendChild(el("div", "tType", ty ? ty.name : "これから"));
+    const bars = el("div", "tBars");
+    (top.length ? top : [null, null, null]).forEach((g, k) => {
+      const row = el("div", "tBar" + (g && g === tg ? " me" : "")), tl = el("div", "tl"), tr = el("div", "tr"), tf = el("i", "tf");
+      tl.appendChild(el("span", "", g ? G.label(g) : "—"));
+      if (g) { const v = el("span"); v.appendChild(icon("star")); v.appendChild(document.createTextNode(`${(sum[g] / cnt[g]).toFixed(1)} × ${cnt[g]}`)); v.setAttribute("aria-label", `星の平均 ${(sum[g] / cnt[g]).toFixed(1)}、${cnt[g]} 作品`); tl.appendChild(v); }
+      tf.style.setProperty("--w", g ? Math.max(6, Math.round(sum[g] / smax * 100)) + "%" : [56, 38, 24][k] + "%"); row.style.setProperty("--c", g ? (GCOL[g] || "var(--sub)") : "var(--line)");
+      tr.appendChild(tf); row.appendChild(tl); row.appendChild(tr); bars.appendChild(row);
+    });
+    left.appendChild(bars);
+    const nums = el("div", "tNums"), cells = [];
+    [[seen.length, 0, "見た", null], [nWant, 0, "見たい", null], [seen.length ? tot / seen.length : 0, 1, "平均", "star"]].forEach(([v, dec, lab, ic]) => {
+      const d = el("div"), b = el("b", "", ic && !seen.length ? "–" : v.toFixed(dec)), sp = el("span"); if (ic) sp.appendChild(icon(ic)); sp.appendChild(document.createTextNode(lab));
+      d.appendChild(b); d.appendChild(sp); nums.appendChild(d); if (!(ic && !seen.length)) cells.push([b, v, dec]);
+    });
+    right.appendChild(nums);
+    const hmax = Math.max(1, ...hist), h = el("div", "tHist"), hl = el("div", "tHistL");
+    h.setAttribute("role", "img"); h.setAttribute("aria-label", "星の分布：" + hist.map((n, k) => `星 ${k + 1} が ${n} 作品`).join("、"));
+    hist.forEach((n, k) => { const c = el("i", n === hmax && n > 0 ? "top" : ""); c.style.setProperty("--h", Math.round(n / hmax * 100) + "%"); h.appendChild(c);
+      const l = el("span"); l.setAttribute("aria-hidden", "true"); for (let j = 0; j <= k; j++) l.appendChild(icon("star")); hl.appendChild(l); });
+    right.appendChild(h); right.appendChild(hl);
+    box.appendChild(left); box.appendChild(right);
+    // 見えたときに棒が伸び、数字が上がる（1 回だけ。描き直しのときは最初から伸びた状態）
+    const reveal = () => { tasteSeen = true; box.classList.add("in"); cells.forEach(([b, v, dec]) => countUp(b, v, dec)); };
+    if (tasteIO) { tasteIO.disconnect(); tasteIO = null; }
+    if (tasteSeen || reduced() || !("IntersectionObserver" in window)) { tasteSeen = true; box.classList.add("in"); }
+    else { box.classList.remove("in"); tasteIO = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { tasteIO.disconnect(); tasteIO = null; reveal(); } }, { threshold: 0.3 }); tasteIO.observe(box); }
   }
   function goRec() {
     // 星が 5 作品に満たないのに、マイリストの空の表示などから来たとき：最初の評点に戻す（星 0 のままおすすめを作らない。E-35）

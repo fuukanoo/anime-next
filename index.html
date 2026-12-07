@@ -327,16 +327,92 @@ footer a{color:var(--sub)}
 .memoLine{margin-top:3px;font-size:11.5px;color:var(--sub);display:flex;gap:5px;align-items:flex-start;line-height:1.4}
 .memoLine svg{flex:none;width:12px;height:12px;margin-top:2px;fill:none;stroke:currentColor;stroke-width:1.8}
 .memoLine span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:auto-phrase}
-/* おかえり（マイリスト or おすすめ） */
-.tiles{display:grid;grid-template-columns:1fr;gap:14px;margin:22px 0 0}
-@media (min-width:600px){.tiles{grid-template-columns:1fr 1fr}}
-.tile{display:flex;flex-direction:column;align-items:flex-start;gap:6px;text-align:left;min-height:150px;padding:18px 18px 16px;border-radius:14px;background:var(--surface);border:1px solid var(--line2);position:relative;overflow:hidden}
-.tile svg.big{width:26px;height:26px;fill:none;stroke:var(--ink);stroke-width:1.7;stroke-linejoin:round}
-.tile b{font-family:var(--serif);font-size:22px;font-weight:800;letter-spacing:.04em}
-.tile .sub{font-size:12.5px;color:var(--sub)}
-.tile.rec{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}.tile.rec svg.big{stroke:none;fill:var(--accent-ink)}.tile.rec .sub{color:rgba(28,11,5,.78)}
-.tile .mini{display:flex;margin-top:auto;padding-left:6px}
-.tile .mini .poster{width:42px;margin-left:-6px;cursor:default;box-shadow:0 6px 14px -4px rgba(0,0,0,.8)}
+/* ===== v0.6.2 再訪のホーム。手本は構造だけ：Letterboxd のログイン後のホーム（背景画像の 1 枚目・ポスターの横の列・統計の数字と棒）＋ Netflix の「続きを見る」の帯。
+ * 素材・文言・配色は写さない。対応表は DESIGN_v06_ja.md の v0.6.2 の節。ここに出すのは本人が星・見たいを付けた作品だけ（おすすめの候補は出さない＝ impression を作らない）。 ===== */
+.hHero{position:relative;margin:0 calc(-1 * var(--gut));height:min(60svh,470px);min-height:300px;display:flex;align-items:flex-end;overflow:hidden;background:var(--bg2)}
+.hBd{position:absolute;inset:0}
+.hBd img{width:100%;height:100%;object-fit:cover;object-position:50% 22%;opacity:0;transition:opacity 1s var(--ease);animation:kb 24s ease-in-out infinite alternate}
+.hBd img.in{opacity:.94}
+.hBd.soft img{filter:blur(22px) saturate(1.25);transform:scale(1.25);animation:none}
+@keyframes kb{from{transform:scale(1.02)}to{transform:scale(1.1) translateY(-1.5%)}}
+.hBd::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(12,13,16,.5),rgba(12,13,16,0) 20%,rgba(12,13,16,.08) 42%,rgba(12,13,16,.8) 76%,var(--bg) 97%)}
+@media (min-width:1200px){.hHero{height:min(64svh,560px)}.hBd{-webkit-mask-image:linear-gradient(90deg,transparent,#000 9%,#000 91%,transparent);mask-image:linear-gradient(90deg,transparent,#000 9%,#000 91%,transparent)}}
+.hHero.bare{height:auto;min-height:0;padding-top:44px}.hHero.bare .hBd::after{content:none}
+@media (min-width:760px){.band{max-width:540px}}
+.hHit{position:absolute;inset:0;z-index:1;border:none;background:none;border-radius:0;min-height:0;padding:0}
+.hHit:active{transform:none}.hHit:focus-visible{outline-offset:-4px}
+.hIn{position:relative;z-index:2;pointer-events:none;width:100%;padding:0 var(--gut) 52px}
+.hEye{display:inline-flex;align-items:center;gap:9px;font-size:12px;font-weight:700;letter-spacing:.22em;color:var(--ink)}
+.hEye::before{content:"";width:8px;height:8px;background:var(--accent);border-radius:1px;transform:rotate(45deg)}
+#hTitle{font-size:clamp(28px,8.4vw,54px);line-height:1.22;margin:8px 0 6px;text-shadow:0 2px 28px rgba(0,0,0,.65);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;text-wrap:balance}
+.hMeta{font-size:12px;color:#cfd2d8;letter-spacing:.04em;min-height:1em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 12px rgba(0,0,0,.7)}
+.hCredit{position:absolute;right:var(--gut);top:12px;z-index:2;font-size:10.5px;color:rgba(236,234,230,.55);letter-spacing:.04em;pointer-events:none}
+#goMylist{pointer-events:auto;display:inline-flex;align-items:center;gap:7px;margin:12px 0 0;min-height:36px;padding:5px 12px 5px 10px;border-radius:999px;font-size:12.5px;font-weight:600;
+  background:rgba(12,13,16,.55);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-color:rgba(255,255,255,.22)}
+#goMylist svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round}
+#goMylist b{font-variant-numeric:tabular-nums;color:var(--star)}
+/* おすすめへの入口は 1 本の帯だけ（おすすめの作品は出さない。左の小さなポスターは本人が星をつけた作品） */
+.band{position:relative;z-index:3;display:flex;align-items:center;gap:14px;width:100%;margin:-34px 0 0;padding:14px 14px 14px 18px;min-height:86px;border-radius:16px;border:none;text-align:left;
+  background:var(--accent);color:var(--accent-ink);box-shadow:0 14px 30px -14px rgba(0,0,0,.9)}
+.band:hover{background:#ff7d5c}
+.band .stack{flex:none;display:flex;align-items:flex-end;padding-left:12px;margin:-30px 0 2px}
+.band .stack:empty{display:none}
+.band .stack .poster{display:block;flex:none;width:48px;margin-left:-22px;cursor:inherit;box-shadow:0 10px 20px -6px rgba(0,0,0,.75);transition:transform .3s var(--ease)}
+.band .stack .poster:nth-child(1){transform:rotate(-8deg)}.band .stack .poster:nth-child(2){transform:rotate(1deg) translateY(-6px);z-index:1}.band .stack .poster:nth-child(3){transform:rotate(9deg)}
+@media (hover:hover){.band:hover .stack .poster:nth-child(1){transform:rotate(-12deg) translateX(-3px)}.band:hover .stack .poster:nth-child(3){transform:rotate(13deg) translateX(3px)}.band .stack .poster:hover::after{box-shadow:inset 0 0 0 1px rgba(255,255,255,.09)}}
+.band .bt{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:3px}
+.band .bt b{font-family:var(--serif);font-weight:800;font-size:clamp(16px,4.9vw,23px);letter-spacing:.04em;line-height:1.3;white-space:nowrap}
+.band .bs{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700;color:rgba(28,11,5,.82);font-variant-numeric:tabular-nums;white-space:nowrap}
+.band .bs svg{width:12px;height:12px;fill:currentColor}
+.pips{display:inline-flex;gap:4px}.pips i{width:16px;height:5px;border-radius:3px;background:rgba(28,11,5,.24)}.pips i.on{background:var(--accent-ink)}
+.band .arr{flex:none;width:44px;height:44px;border-radius:50%;background:var(--accent-ink);color:var(--accent);display:grid;place-items:center}
+.band .arr svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;animation:nudge 1.9s var(--ease) infinite}
+@keyframes nudge{0%,55%,100%{transform:none}75%{transform:translateX(4px)}}
+@media (max-width:389px){.band .stack .poster:nth-child(3){display:none}}
+@media (max-width:360px){.band{gap:10px;padding-left:14px}.band .stack .poster{width:42px}.band .arr{width:40px;height:40px}}
+@media (max-width:335px){.band .stack .poster:nth-child(2){display:none}}
+/* ポスターの横の列（スワイプで吸着）。見たの列は星をポスターの下に小さく */
+#home .sh{margin-top:30px;align-items:center}
+.sh button.link{font-size:11.5px;letter-spacing:.06em;color:var(--dim);text-decoration:none;min-height:28px;padding:4px 0 4px 12px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.sh button.link:hover{color:var(--ink)}
+.hRow{display:grid;grid-auto-flow:column;grid-auto-columns:28.6%;gap:10px;align-items:start;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scroll-padding:0 var(--gut);
+  margin:0 calc(-1 * var(--gut));padding:2px var(--gut) 8px;scrollbar-width:none}
+.hRow::-webkit-scrollbar{display:none}
+.hRow>*{scroll-snap-align:start;min-width:0;animation:in .45s var(--ease) both}
+@media (min-width:520px){.hRow{grid-auto-columns:19%;gap:12px}}
+@media (min-width:760px){.hRow{grid-auto-columns:128px;gap:14px}}
+.hs{display:flex;gap:1.5px;margin:7px 0 0 1px}.hs svg{width:11px;height:11px;fill:var(--off)}.hs svg.on{fill:var(--star)}
+.hAdd{width:100%;aspect-ratio:2/3;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;padding:4px;border:1.5px dashed var(--line2);border-radius:var(--r);background:transparent;color:var(--sub);font-size:11.5px;letter-spacing:.04em;line-height:1.3}
+.hAdd .plus{width:38px;height:38px;border-radius:50%;background:var(--surface2);color:var(--ink);display:grid;place-items:center;transition:transform .25s var(--ease),background-color .2s}
+.hAdd .plus svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+@media (hover:hover){.hAdd:hover{border-color:var(--sub);color:var(--ink)}.hAdd:hover .plus{transform:rotate(90deg);background:var(--accent);color:var(--accent-ink)}}
+.hGhost{aspect-ratio:2/3;border:1.5px dashed var(--line);border-radius:var(--r);display:grid;place-items:center}
+.hGhost svg{width:22px;height:22px;fill:none;stroke:var(--line2);stroke-width:1.5;stroke-linejoin:round}
+/* 好みの図：タイプの名前・ジャンルの横棒 3 本・大きな数字・星の分布（統計の見せ方）。箱で囲まず、細い罫だけ */
+.taste{display:grid;gap:22px}
+@media (min-width:760px){.taste{grid-template-columns:1.15fr .85fr;gap:56px;align-items:start}}
+.tType{font-family:var(--serif);font-weight:800;font-size:clamp(28px,8.4vw,42px);letter-spacing:.04em;line-height:1.25;margin:2px 0 16px;word-break:auto-phrase}
+.tBars{display:grid;gap:13px}
+.tBar .tl{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:13px;font-weight:600}
+.tBar .tl span:last-child{flex:none;display:inline-flex;align-items:center;gap:3px;color:var(--sub);font-size:11.5px;font-weight:500;font-variant-numeric:tabular-nums;letter-spacing:.02em}
+.tBar .tl svg{width:10px;height:10px;fill:var(--star)}
+.tBar.me .tl span:first-child{display:inline-flex;align-items:center;gap:8px}.tBar.me .tl span:first-child::before{content:"";width:7px;height:7px;background:var(--c);border-radius:1px;transform:rotate(45deg)}
+.tBar .tr{height:10px;margin-top:6px;background:var(--surface);border-radius:2px;overflow:hidden}
+.tBar .tf{display:block;height:100%;width:var(--w);background:var(--c);border-radius:2px;transform:scaleX(0);transform-origin:left;transition:transform .95s var(--ease)}
+.tBar:nth-child(2) .tf{transition-delay:.1s}.tBar:nth-child(3) .tf{transition-delay:.2s}
+.taste.in .tf{transform:none}
+.tNums{display:grid;grid-template-columns:repeat(3,1fr);border-block:1px solid var(--line)}
+.tNums div{padding:14px 0 12px;text-align:center}.tNums div+div{border-left:1px solid var(--line)}
+.tNums b{display:block;font-family:var(--serif);font-weight:800;font-size:clamp(32px,10vw,46px);line-height:1.1;font-variant-numeric:tabular-nums;letter-spacing:.01em}
+.tNums span{display:inline-flex;align-items:center;gap:4px;font-size:10.5px;letter-spacing:.2em;color:var(--dim);font-weight:600;margin-top:3px}
+.tNums span svg{width:10px;height:10px;fill:var(--star)}
+.tHist{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;align-items:end;height:72px;margin-top:20px}
+.tHist i{display:block;height:var(--h);min-height:3px;background:var(--line2);border-radius:2px 2px 0 0;transform:scaleY(0);transform-origin:bottom;transition:transform .7s var(--ease)}
+.tHist i:nth-child(2){transition-delay:.05s}.tHist i:nth-child(3){transition-delay:.1s}.tHist i:nth-child(4){transition-delay:.15s}.tHist i:nth-child(5){transition-delay:.2s}
+.tHist i.top{background:var(--star)}
+.taste.in .tHist i{transform:none}
+.tHistL{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:6px;border-top:1px solid var(--line);padding-top:5px}
+.tHistL span{display:flex;justify-content:center;gap:1px}.tHistL svg{width:8px;height:8px;fill:var(--dim)}
 /* マイリスト */
 .mlHead{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:22px 0 0}
 .mlHead button.link{font-size:13px;display:inline-flex;align-items:center;gap:6px;min-height:36px}
@@ -365,6 +441,8 @@ footer a{color:var(--sub)}
   <symbol id="i-pen" viewBox="0 0 24 24"><path d="M4 20l1-4L16.5 4.5a1.8 1.8 0 012.5 0l.5.5a1.8 1.8 0 010 2.5L8 19z M14.5 6.5l3 3"/></symbol>
   <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 15V4M8 8l4-4 4 4M5 13v6h14v-6"/></symbol>
   <symbol id="i-star-line" viewBox="0 0 24 24"><path d="M12 2.6l2.82 6.06 6.63.78-4.9 4.53 1.3 6.55L12 17.2l-5.85 3.32 1.3-6.55-4.9-4.53 6.63-.78z" /></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
   <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
 </svg>
 <header><div class="bar">
@@ -419,13 +497,29 @@ footer a{color:var(--sub)}
     <div><svg viewBox="0 0 24 24"><rect x="3.5" y="6" width="17" height="12" rx="1.5"/><path d="M7 14.5h6M7 11h3"/></svg><b>一枚で共有</b>あなたの好みのタイプ</div>
   </div>
 </section>
-<!-- 1b. おかえり：マイリストかおすすめかを選ぶ（再訪） -->
-<section id="home" class="hide">
-  <div class="pageHead"><span class="eyebrow">おかえりなさい</span><h1>今日は、どちらから？</h1></div>
-  <div class="tiles">
-    <button class="tile" id="goMylist"><svg class="big" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-mark"/></svg><b>マイリスト</b><span class="sub" id="homeCount"></span><span class="mini" id="homeMini" aria-hidden="true"></span></button>
-    <button class="tile rec" id="goRec"><svg class="big" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-star"/></svg><b>おすすめ</b><span class="sub">前回の星の続きから</span></button>
+<!-- 1b. 再訪のホーム（v0.6.2）：背景画像の 1 枚目 → おすすめへの帯 → 見たい・見たの列 → 好みの図。ここにはおすすめの候補を出さない（impression を作らない） -->
+<section id="home" class="hide" aria-label="ホーム">
+  <div class="hHero">
+    <div class="hBd" id="hBd" aria-hidden="true"></div><span class="hCredit" id="hCredit" aria-hidden="true"></span>
+    <button class="hHit" id="hHit"></button>
+    <div class="hIn">
+      <span class="hEye" id="hEye"></span>
+      <h1 id="hTitle"></h1>
+      <div class="hMeta" id="hMeta"></div>
+      <button id="goMylist"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-mark"/></svg><span>マイリスト</span><b id="homeCount" aria-hidden="true"></b></button>
+    </div>
   </div>
+  <button class="band" id="goRec">
+    <span class="stack" id="bandStack" aria-hidden="true"></span>
+    <span class="bt"><b id="bandMain"></b><span class="bs" id="bandSub"></span></span>
+    <span class="arr" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="#i-arrow"/></svg></span>
+  </button>
+  <div class="sh"><h2>見たい</h2><button class="link" id="hWantAll"></button></div>
+  <div class="hRow" id="hWant"></div>
+  <div class="sh"><h2>見た</h2><button class="link" id="hSeenAll"></button></div>
+  <div class="hRow" id="hSeen"></div>
+  <div class="sh"><h2>わたしの好み</h2></div>
+  <div class="taste" id="hTaste"></div>
 </section>
 <!-- 1c. マイリスト：見たい・見た・原作で読んだ。星はあとから直せる -->
 <section id="mylist" class="hide" aria-label="マイリスト">
