@@ -68,7 +68,7 @@ h1{font-family:var(--serif);font-weight:800;font-size:clamp(24px,5.6vw,34px);lin
 .ico{width:1em;height:1em;vertical-align:-.15em;fill:currentColor}
 
 /* ===== 頭：印＋名前、進み具合は下端の細い線 ===== */
-header{position:sticky;top:0;z-index:20;background:rgba(12,13,16,.82);backdrop-filter:saturate(1.4) blur(14px);-webkit-backdrop-filter:saturate(1.4) blur(14px);border-bottom:1px solid var(--line)}
+header{position:sticky;top:0;z-index:20;background:rgba(12,13,16,.95);backdrop-filter:saturate(1.4) blur(14px);-webkit-backdrop-filter:saturate(1.4) blur(14px);border-bottom:1px solid var(--line)}
 .bar{max-width:var(--max);margin:0 auto;height:56px;padding:0 var(--gut);padding-top:env(safe-area-inset-top);display:flex;align-items:center;gap:12px}
 .logo{display:flex;align-items:center;gap:10px;white-space:nowrap;text-decoration:none}
 .seal{width:26px;height:26px;border-radius:5px;background:var(--seal);color:#fff;display:grid;place-items:center;font-family:var(--serif);font-weight:800;font-size:16px;line-height:1;
@@ -239,13 +239,14 @@ button.primary.off{background:var(--surface2);border-color:var(--line2);color:va
 .modal{position:fixed;inset:0;z-index:50;display:flex;align-items:flex-end;justify-content:center;background:rgba(4,5,7,.6);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);
   animation:fade .25s var(--ease)}
 @keyframes fade{from{opacity:0}}
-.modal.out{animation:fade .2s var(--ease) reverse forwards}
+@keyframes fadeOut{to{opacity:0}}@keyframes down{to{transform:translateY(100%)}}@keyframes sink{to{opacity:0;transform:translateY(12px) scale(.985)}}
+.modal.out{animation:fadeOut .24s ease-in forwards;pointer-events:none}
 .det{--tint:40,44,52;position:relative;width:100%;max-height:92svh;overflow:auto;overscroll-behavior:contain;background:var(--bg2);border-radius:16px 16px 0 0;
   box-shadow:0 -20px 60px rgba(0,0,0,.5);animation:up .34s var(--ease);padding-bottom:env(safe-area-inset-bottom)}
-.modal.out .det{animation:up .22s var(--ease) reverse forwards}
+.modal.out .det{animation:down .24s cubic-bezier(.4,0,1,1) forwards}
 @keyframes up{from{transform:translateY(100%)}}
 @media (min-width:760px){.modal{align-items:center;padding:24px}.det{max-width:900px;border-radius:12px;max-height:90vh;animation:rise .3s var(--ease)}
-  .modal.out .det{animation:rise .2s var(--ease) reverse forwards}}
+  .modal.out .det{animation:sink .2s ease-in forwards}}
 @keyframes rise{from{transform:translateY(16px) scale(.985);opacity:0}}
 .grab{position:sticky;top:0;height:0;z-index:4}
 .grab::before{content:"";position:absolute;left:50%;top:8px;width:48px;height:4px;margin-left:-24px;border-radius:4px;background:rgba(255,255,255,.5)}
@@ -484,8 +485,8 @@ button.round svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-wid
 /* ===== v0.6.3：下から出る板（同意・「…」）は詳細の板と同じ作り。上の帯の進み具合は点 3 つ。初回 1 回の吹き出し ===== */
 .sheet{position:relative;width:100%;max-width:560px;max-height:92svh;overflow:auto;overscroll-behavior:contain;background:var(--bg2);border-radius:18px 18px 0 0;
   box-shadow:0 -20px 60px rgba(0,0,0,.5);animation:up .34s var(--ease);padding-bottom:env(safe-area-inset-bottom)}
-.modal.out .sheet{animation:up .22s var(--ease) reverse forwards}
-@media (min-width:760px){.sheet{border-radius:14px;max-height:90vh;animation:rise .3s var(--ease)}.modal.out .sheet{animation:rise .2s var(--ease) reverse forwards}}
+.modal.out .sheet{animation:down .24s cubic-bezier(.4,0,1,1) forwards}
+@media (min-width:760px){.sheet{border-radius:14px;max-height:90vh;animation:rise .3s var(--ease)}.modal.out .sheet{animation:sink .2s ease-in forwards}}
 .sheet .x{position:absolute;top:10px;right:10px;z-index:5;width:44px;height:44px;min-height:0;padding:0;border-radius:50%;border:none;background:none;display:grid;place-items:center}
 .sheet .x svg{width:16px;height:16px;stroke:var(--sub);stroke-width:2;fill:none}
 .sheetIn.menu{display:grid;gap:8px;padding-top:56px}
@@ -515,12 +516,13 @@ body[data-view="mylist"] #progWrap,body[data-view="home"] #progWrap,body[data-vi
 .why{height:44px;min-height:44px}
 #rec .pageHead{padding:22px 0 0}#rec .pageHead h1{margin-bottom:0}
 .upper{margin-top:16px;padding-bottom:10px}.upper .sh{margin-top:14px}
-/* 「ほかの候補」が 2 列で奇数のとき：最後の 1 枚を横長の札にして幅いっぱいに（出す札・順・中身は同じ。並べ方だけ） */
+/* 「ほかの候補」（v0.6.5 から「いちおし」も）が 2 列で奇数のとき：最後の 1 枚を横長の札にして幅いっぱいに（出す札・順・中身は同じ。並べ方だけ） */
 @media (max-width:519px){
-  #lowerList>.card:last-child:nth-child(odd){grid-column:1/-1;display:grid;grid-template-columns:120px minmax(0,1fr);grid-template-rows:auto auto auto auto 1fr;column-gap:14px}
-  #lowerList>.card:last-child:nth-child(odd)>*{grid-column:2}
-  #lowerList>.card:last-child:nth-child(odd)>.poster{grid-column:1;grid-row:1/-1;align-self:start}
-  #lowerList>.card:last-child:nth-child(odd)>.title{margin-top:2px}
+  :is(#lowerList,#upperList)>.card:last-child:nth-child(odd){grid-column:1/-1;display:grid;grid-template-columns:120px minmax(0,1fr);grid-template-rows:auto auto auto auto 1fr;column-gap:14px}
+  :is(#lowerList,#upperList)>.card:last-child:nth-child(odd)>*{grid-column:2}
+  :is(#lowerList,#upperList)>.card:last-child:nth-child(odd)>.poster{grid-column:1;grid-row:1/-1;align-self:start}
+  :is(#lowerList,#upperList)>.card:last-child:nth-child(odd)>.title{margin-top:2px}
+  :is(#lowerList,#upperList)>.card:last-child:nth-child(odd)>.meta{margin-bottom:0}
 }
 /* 最初の評点：横の列と次の見出しの間を詰める */
 #seasonRow{padding-bottom:0}#seasonRow+.sh{margin-top:14px}
@@ -579,6 +581,18 @@ button.ovMore{display:block;min-height:44px;margin:0 0 6px;padding:6px 12px 6px 
 .dots i.new{animation:dotpop .4s var(--ease)}@keyframes dotpop{40%{transform:scale(1.7)}}
 #rec .grid>.card{animation:in .4s var(--ease) both;animation-delay:calc(var(--i,0) * 35ms)}
 @media (hover:hover){.card>.poster{transition:transform .22s var(--ease),box-shadow .22s}.card>.poster:hover{transform:translateY(-4px);box-shadow:0 16px 30px -14px rgba(0,0,0,.9)}.card>.poster:active{transform:scale(.975)}}
+
+/* ===== v0.6.5（講評 CRITIC_v064_ja.md の 6 節の見た目の不具合 11 件だけ。記録の決まりは変えていない。DESIGN_v06_ja.md の v0.6.5 の節）===== */
+/* 5 題名が 1 行の札：星の行の位置は変えずに、空きを情報行の下へ（app.js が題名の高さを見て --tpad を入れる。使えない端末では v0.6.4 のまま） */
+.tfit .card .title{min-height:0}
+.tfit .card .meta{margin-bottom:var(--tpad,0px)}
+/* 7 好みの棒：名前のもとの分野（1 本目）だけ濃く、ほかはうすく。長さの意味を小さく添える（計算・並びは同じ） */
+.tBars.hasMe .tBar:not(.me) .tf{opacity:.42}.tBars.hasMe .tBar:not(.me) .tl span:first-child{color:var(--sub)}
+.tCap{margin:10px 0 0;font-size:10.5px;color:var(--dim);letter-spacing:.04em}
+/* 9 終わり：扇と「あなたは」の間を 8px あける */
+.thanks .you{margin-top:14px}
+/* 10 橙の枠はキーボードで動かしたときだけ（触って開いた板を閉じたあと、元の札に枠を残さない。入力欄は別の決まり） */
+html.ptr :focus-visible:not(input):not(textarea){outline:none}
 
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
 </style></head><body data-view="consent">

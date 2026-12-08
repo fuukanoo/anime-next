@@ -1,4 +1,6 @@
-/* アニメの次の一本 v0.6.4（講評 CRITIC_v063_ja.md を受けた見た目だけの直し：札の高さ揃え・吹き出しは 1 つずつ・知らせは 1 枚・同意の板がずれない・あらすじは 4 行＋「続きを読む」・
+/* アニメの次の一本 v0.6.5（講評 CRITIC_v064_ja.md の 6 節の見た目の不具合 11 件だけ：板を閉じる動き・「いちおし」が奇数のときの最後の札・再読み込みでホームが上から始まる・
+ * 縦長の共有カードの 1〜2 枚・題名 1 行の札の空き・縦長の画面のホームの 1 枚目・好みの棒の見せ方・横長のカードの境目・終わりの画面の 8px・橙の枠・上の帯の濃さ。記録の決まりは 1 行も変えていない。DESIGN_v06_ja.md の v0.6.5 の節）。
+ * v0.6.4（講評 CRITIC_v063_ja.md を受けた見た目だけの直し：札の高さ揃え・吹き出しは 1 つずつ・知らせは 1 枚・同意の板がずれない・あらすじは 4 行＋「続きを読む」・
  * 空のホーム・横長の共有カード・ポスターと背景画像の差し替え・小さな手応え。記録の決まりは 1 行も変えていない。DESIGN_v06_ja.md の v0.6.4 の節）。
  * v0.6.3（講評 CRITIC_v062_ja.md を受けた見た目と操作の直し：入口はポスターの壁＋「はじめる」→ 同意は下から出る板（中身・チェック・記録は同じ）、
  * 説明の丸札と STEP の表示をやめる、原作はポスターの上の絵のボタン、星の当たりを広げる、研究の用の 3 つは「…」の板、終わりの画面は名前を間をおいて出す。
@@ -12,6 +14,11 @@
  * rng を使わず Math.random を使う（rng の列を v0.4.1 と同じに保つ）。
  * 記録：詳細を開いた（click=1）、見たい（watchlist）、星（rating）、終わり（row_id=end-…）、続ける（continue-…）、共有（share-…）。 */
 (function () {
+  // v0.6.5：再読み込みでブラウザが前の位置に戻すのをやめる（ホームが途中から始まるのを防ぐ）。画面ごとの位置は showView が持つ（マイリストから戻ると元の位置）
+  try { if ("scrollRestoration" in history) history.scrollRestoration = "manual"; } catch (e) { /* 無視 */ }
+  // v0.6.5：橙の枠はキーボードで動かしたときだけ（触った・押したあとは html.ptr。見た目だけ）
+  document.addEventListener("pointerdown", () => document.documentElement.classList.add("ptr"), { capture: true, passive: true });
+  document.addEventListener("keydown", (e) => { if (e.key === "Tab" || e.key.indexOf("Arrow") === 0) document.documentElement.classList.remove("ptr"); }, true);
   // 端末の記録が使えないとき（プライベートモード・容量・拒否）も止まらないよう、使えなければメモリの代わりを使う（監査 M-1）
   // v0.6.1：localStorage → sessionStorage → メモリ の順に代わりを使い、どれになったかを storageKind に持つ（EDGE_CASES_ja.md E-30〜E-32）
   let storageKind = "local";
@@ -329,10 +336,18 @@
     } else { const c = el("span", "ref ic"); c.appendChild(icon(WHY_IC[r.kind] || "spark")); refs.appendChild(c); tx.textContent = whyFull(r); }
     p.appendChild(refs); p.appendChild(tx); return p;
   }
+  // v0.6.5：題名が 1 行の札は、2 行ぶんとの差を情報行の下に回す（星の行の位置は v0.6.4 と同じ。見た目だけ）
+  const titleRO = "ResizeObserver" in window ? new ResizeObserver((es) => es.forEach((e) => {
+    const t = e.target, c = t.parentElement; if (!t.isConnected || !c) { titleRO.unobserve(t); return; }
+    const h = e.contentRect.height; if (!h) return;
+    const cs = getComputedStyle(t), lh = parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 1.45;
+    c.style.setProperty("--tpad", Math.max(0, lh * 2 - h).toFixed(2) + "px");
+  })) : null;
+  if (titleRO) document.documentElement.classList.add("tfit");
   function card(i, opts) {
     const c = el("div", "card");
     c.appendChild(poster(i, Object.assign({}, opts, { bookOn: true })));
-    c.appendChild(el("div", "title", i.title));
+    const tt = el("div", "title", i.title); c.appendChild(tt); if (titleRO) titleRO.observe(tt);
     c.appendChild(el("div", "meta", metaText(i)));
     if (opts.reason) c.appendChild(whyEl(opts.reason));
     c.appendChild(stars(i.id, opts.onRate));
@@ -408,7 +423,7 @@
     body.appendChild(mt); body.appendChild(mm);
     const s = el("p", "src"); const a = el("a", "", "TMDB で予告・配信を調べる ↗"); a.href = i.page; a.target = "_blank"; a.rel = "noopener"; s.appendChild(a); body.appendChild(s);
     d.appendChild(body);
-    const m = $("modal"); m.classList.remove("hide", "out"); document.documentElement.classList.add("lock");
+    const m = $("modal"); m.__tok = (m.__tok || 0) + 1; m.classList.remove("hide", "out"); document.documentElement.classList.add("lock");
     if (ov.scrollHeight > ov.clientHeight + 2) ovMore.classList.remove("hide"); else ov.classList.remove("clamp");   // 4 行に収まるときはボタンを出さない
     // 板を流すと背景画像が少し遅れて動く（飾り）。動きを減らす設定では動かさない
     const bim = bd.querySelector("img"); d.onscroll = bim && !reduced() && useBd ? () => { bim.style.transform = `translateY(${Math.min(60, d.scrollTop * 0.28)}px) scale(1.04)`; } : null;
@@ -419,14 +434,16 @@
     if (m.classList.contains("hide") || m.classList.contains("out")) return false;
     if (sheetPushed) { sheetPushed = false; if (fromPop !== true) { skipPop += 1; try { history.back(); } catch (e) { skipPop -= 1; } } }
     document.documentElement.classList.remove("lock");
-    const inner = m.firstElementChild, done = () => { if (!reduced() && !m.classList.contains("out")) return; m.classList.add("hide"); m.classList.remove("out"); if (inner) inner.style.transform = ""; };   // 閉じる途中でもう一度開かれたら隠さない
-    if (reduced()) done(); else { m.classList.add("out"); setTimeout(done, 210); }
+    // v0.6.5：閉じる動き（うすくなる＋下がる）が終わってから隠す。閉じる途中でもう一度開かれたら隠さない（tok で見分ける）。何も記録しない
+    const inner = m.firstElementChild, tok = m.__tok = (m.__tok || 0) + 1;
+    const done = () => { if (m.__tok !== tok || (!reduced() && !m.classList.contains("out"))) return; m.__tok = tok + 1; m.classList.add("hide"); m.classList.remove("out"); if (inner) inner.style.transform = ""; };
+    if (reduced()) done(); else { m.classList.add("out"); const onEnd = (e) => { if (e.target !== m) return; m.removeEventListener("animationend", onEnd); done(); }; m.addEventListener("animationend", onEnd); setTimeout(() => { m.removeEventListener("animationend", onEnd); done(); }, 320); }
     lastFocus && lastFocus.focus && lastFocus.focus({ preventScroll: true });
     return true;
   }
   function closeDetail(fromPop) {
     if (!closeLayer($("modal"), fromPop)) return;
-    if (homeDirty) setTimeout(homeRefresh, 240);   // ホームから開いた詳細で星・見たいを変えたら、板が閉じてからホームを描き直す
+    if (homeDirty) setTimeout(homeRefresh, 340);   // ホームから開いた詳細で星・見たいを変えたら、板が閉じてからホームを描き直す
   }
   // v0.6.3：下から出る板（同意・「…」）。詳細の板と同じ作り（戻る・Esc・外側のタップ・下へ引く、で閉じる）
   const SHEETS = ["consentSheet", "menuSheet"];
@@ -434,7 +451,7 @@
     const m = $(id); if (!m.classList.contains("hide") && !m.classList.contains("out")) return;
     if (!sheetPushed) { try { history.pushState({ sheet: 1 }, ""); sheetPushed = true; } catch (e) { /* 無視 */ } }
     lastFocus = document.activeElement;
-    m.classList.remove("hide", "out"); m.firstElementChild.scrollTop = 0; document.documentElement.classList.add("lock");
+    m.__tok = (m.__tok || 0) + 1; m.classList.remove("hide", "out"); m.firstElementChild.style.transform = ""; m.firstElementChild.scrollTop = 0; document.documentElement.classList.add("lock");
   }
   const closeSheet = (id, fromPop) => closeLayer($(id), fromPop);
   const closeAll = (fromPop) => { closeDetail(fromPop); SHEETS.forEach((id) => closeSheet(id, fromPop)); };
@@ -570,6 +587,8 @@
     const step = (now) => { const k = Math.min(1, (now - t0) / dur); node.textContent = fmt(to * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(step); };
     node.textContent = fmt(0); requestAnimationFrame(step);
   }
+  const NARROW = matchMedia("(max-width: 600px) and (orientation: portrait)");
+  try { NARROW.addEventListener("change", () => { if (cur === "home") renderHome(); }); } catch (e) { /* 古い端末：次に描くときに反映 */ }
   function renderHome() {
     homeDirty = false;
     const keep = document.activeElement && $("home").contains(document.activeElement) ? document.activeElement.dataset.item : null;
@@ -578,9 +597,10 @@
     const hi = want.length ? byId[want[0]] : null;
     const fb = hi || seen.map((id) => byId[id]).filter((i) => i.backdrop && !LOWRES.has(i.id)).sort((a, b) => ratings[b.id] - ratings[a.id])[0] || null;
     // v0.6.4：元の画像が小さい背景画像（粗く拡大される）は使わず、ポスターのぼかしを敷いて手前にポスターを置く
-    const sharp = !!fb && !!fb.backdrop && !LOWRES.has(fb.id);
+    // v0.6.5：縦長の画面（幅 600px 以下の縦持ち）では横長の画像の 4 割ほどしか入らず、粗い拡大・顔の切れになるので、同じくポスターのぼかし＋手前にポスター
+    const sharp = !!fb && !!fb.backdrop && !LOWRES.has(fb.id) && !NARROW.matches;
     const bd = $("hBd"), bsrc = fb ? (sharp ? fb.backdrop : (fb.poster_lg || fb.poster || fb.backdrop || "")) : "";
-    const hp = $("hPoster"), hpSrc = hi && !sharp && hi.poster ? hi.poster : "";
+    const hp = $("hPoster"), hpSrc = fb && !sharp && fb.poster ? fb.poster : "";
     if (hp.dataset.src !== hpSrc) { hp.innerHTML = ""; hp.dataset.src = hpSrc; if (hpSrc) { const pi = img(hpSrc, "", hp); pi.loading = "eager"; hp.appendChild(pi); } }
     bd.parentElement.classList.toggle("bare", !bsrc);   // 敷く画像がないときは、空の黒い面を作らない
     if (bd.dataset.src !== bsrc) {
@@ -656,6 +676,7 @@
       tr.appendChild(tf); row.appendChild(tl); row.appendChild(tr); bars.appendChild(row);
     });
     left.appendChild(bars);
+    if (tg) { bars.classList.add("hasMe"); left.appendChild(el("p", "tCap", "棒の長さ＝★の合計（平均 × 作品数）")); }   // v0.6.5：見せ方だけ（名前のもとの分野を濃く、長さの意味を添える）
     const nums = el("div", "tNums"), cells = [];
     [[seen.length, 0, "見た", null], [nWant, 0, "見たい", null], [seen.length ? tot / seen.length : 0, 1, "平均", "star"]].forEach(([v, dec, lab, ic]) => {
       const d = el("div"), b = el("b", "", ic && !seen.length ? "–" : v.toFixed(dec)), sp = el("span"); if (ic) sp.appendChild(icon(ic)); sp.appendChild(document.createTextNode(lab));
@@ -849,9 +870,10 @@
       let gx = M; ctx.font = `600 28px ${SANS}`;
       ty.genres.forEach((g) => { ctx.fillStyle = GCOL[g] || "#a9adb5"; ctx.beginPath(); ctx.arc(gx + 9, 578, 9, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = "#a9adb5"; ctx.fillText(G.label(g), gx + 28, 588); gx += 28 + ctx.measureText(G.label(g)).width + 34; });
       // ポスターを扇形に大きく（外側から描いて、真ん中をいちばん上に）
-      const n = Math.min(5, picks.length), mid = (n - 1) / 2, pw = 250, ph = 375, baseY = 1058;
+      // v0.6.5：1〜2 枚のときは大きくして空きを埋める（出す作品・順は同じ。大きさと間隔だけ）
+      const n = Math.min(5, picks.length), mid = (n - 1) / 2, big = n <= 2, pw = n === 1 ? 324 : n === 2 ? 300 : 250, ph = pw * 1.5, baseY = big ? 1112 : 1058, step = n === 2 ? 336 : 152;
       [...Array(n).keys()].sort((a, b) => Math.abs(b - mid) - Math.abs(a - mid)).forEach((k) => {
-        const o = k - mid; ctx.save(); ctx.translate(W / 2 + o * 152, baseY + o * o * 14); ctx.rotate(o * 0.115);
+        const o = k - mid; ctx.save(); ctx.translate(W / 2 + o * step, baseY + o * o * 14); ctx.rotate(o * (n === 2 ? 0.07 : 0.115));
         drawPoster(ctx, ims[k], picks[k], -pw / 2, -ph, pw, ph, 10); ctx.restore(); });
       // 数字 2 つ（横に並べる）と、下端 1 行の権利表記（ポスターに重ねない）
       const cells = [[stats.rated, "作品に星"], [stats.wished, "作品を見たい"]]; let nx = M;
@@ -862,7 +884,7 @@
     }
     // 横長（v0.6.4）：左に名前・説明・分野（色つきの点）・数字 2 つ、右半分に縦長と同じ扇形のポスター（出す作品・順は同じ）
     if (ims[0]) { tinyBlur(ctx, ims[0], W * 0.36, -H * 0.35, W * 0.8, H * 1.7, 0.42);
-      const fade = ctx.createLinearGradient(W * 0.3, 0, W, 0); fade.addColorStop(0, "#0c0d10"); fade.addColorStop(0.5, "rgba(12,13,16,.6)"); fade.addColorStop(1, "rgba(12,13,16,.4)");
+      const fade = ctx.createLinearGradient(W * 0.37, 0, W, 0); fade.addColorStop(0, "#0c0d10"); fade.addColorStop(0.12, "rgba(12,13,16,.94)"); fade.addColorStop(0.5, "rgba(12,13,16,.6)"); fade.addColorStop(1, "rgba(12,13,16,.4)");   // v0.6.5：ぼかした絵の左端（0.36 W）を塗りの下に入れて、縦の境目を出さない
       ctx.fillStyle = fade; ctx.fillRect(0, 0, W, H); }
     const LW = 490;   // 左の柱の幅
     seal(M + 22, 74, 44); ctx.fillStyle = "#eceae6"; ctx.font = `800 26px ${SERIF}`; ctx.fillText("アニメの次の一本", M + 60, 84);
