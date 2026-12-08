@@ -374,7 +374,7 @@ button.round svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-wid
 .hBd{position:absolute;inset:0}
 .hBd img{width:100%;height:100%;object-fit:cover;object-position:50% 22%;opacity:0;transition:opacity 1s var(--ease);animation:kb 24s ease-in-out infinite alternate}
 .hBd img.in{opacity:.94}
-.hBd.soft img{filter:blur(22px) saturate(1.25);transform:scale(1.25);animation:none}
+.hBd.soft img{filter:blur(22px) saturate(1.4) brightness(.62);transform:scale(1.25);animation:none}
 @keyframes kb{from{transform:scale(1.02)}to{transform:scale(1.1) translateY(-1.5%)}}
 .hBd::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(12,13,16,.5),rgba(12,13,16,0) 20%,rgba(12,13,16,.08) 42%,rgba(12,13,16,.8) 76%,var(--bg) 97%)}
 @media (min-width:1200px){.hHero{height:min(64svh,560px)}.hBd{-webkit-mask-image:linear-gradient(90deg,transparent,#000 9%,#000 91%,transparent);mask-image:linear-gradient(90deg,transparent,#000 9%,#000 91%,transparent)}}
@@ -385,7 +385,7 @@ button.round svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-wid
 .hIn{position:relative;z-index:2;pointer-events:none;width:100%;padding:0 var(--gut) 52px}
 .hEye{display:inline-flex;align-items:center;gap:9px;font-size:12px;font-weight:700;letter-spacing:.22em;color:var(--ink)}
 .hEye::before{content:"";width:8px;height:8px;background:var(--accent);border-radius:1px;transform:rotate(45deg)}
-#hTitle{font-size:clamp(28px,8.4vw,54px);line-height:1.22;margin:8px 0 6px;text-shadow:0 2px 28px rgba(0,0,0,.65);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;text-wrap:balance}
+#hTitle{font-size:clamp(28px,8.4vw,54px);line-height:1.22;margin:-22px -30px -24px;padding:30px;text-shadow:0 2px 14px rgba(0,0,0,.7);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;text-wrap:balance}
 .hMeta{font-size:12px;color:#cfd2d8;letter-spacing:.04em;min-height:1em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 12px rgba(0,0,0,.7)}
 .hCredit{position:absolute;right:var(--gut);top:12px;z-index:2;font-size:10.5px;color:rgba(236,234,230,.55);letter-spacing:.04em;pointer-events:none}
 #goMylist{pointer-events:auto;display:inline-flex;align-items:center;gap:7px;margin:12px 0 0;min-height:36px;padding:5px 12px 5px 10px;border-radius:999px;font-size:12.5px;font-weight:600;
@@ -558,7 +558,7 @@ button.ovMore{display:block;min-height:44px;margin:0 0 6px;padding:6px 12px 6px 
 .lockName svg{position:static;flex:none;width:20px;height:20px;stroke:var(--sub)}
 .band .bs .pips{margin-left:2px}
 /* ホームの 1 枚目：背景画像が小さい作品は、ポスターのぼかしを敷いて手前にポスター */
-.hPoster{display:block;width:104px;margin:0 0 14px;cursor:default;box-shadow:0 16px 34px -12px rgba(0,0,0,.9)}
+.hPoster{display:block;width:140px;margin:0 0 14px;cursor:default;box-shadow:0 16px 34px -12px rgba(0,0,0,.9)}
 .hPoster:empty{display:none}
 /* 「…」の板：上の空きを詰める */
 .sheetIn.menu{padding-top:20px}.sheetIn.menu .eyebrow{display:block;padding:2px 44px 6px 2px}

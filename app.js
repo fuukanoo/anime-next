@@ -151,6 +151,8 @@
     localStorage.setItem("anime_rec_shown_v4", JSON.stringify([...shown]));
     localStorage.setItem("anime_rec_wished_v4", JSON.stringify([...wished]));
     localStorage.setItem("anime_rec_book_v1", JSON.stringify([...bookRead]));
+    // おすすめの下の帯の数を、押したその場で直す（表示だけ。講評 v0.6.5 の N2）
+    try { const rn = document.getElementById("recNote"); if (rn && /^見たい /.test(rn.textContent)) rn.textContent = `見たい ${wished.size} 作品 ・ 星 ${nRated()} 作品`; } catch (e) { /* 表示だけなので無視 */ }
     localStorage.setItem("anime_rec_memo_v1", JSON.stringify(memos));
     localStorage.setItem("anime_rec_ts_v1", JSON.stringify(tsMap));
   }
