@@ -1,0 +1,1 @@
+window.ANIME_BACKDROP_LOWRES = [];
